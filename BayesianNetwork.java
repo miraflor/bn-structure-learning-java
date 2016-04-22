@@ -7,6 +7,7 @@ package bayesiannetworktest;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -50,13 +51,14 @@ public class BayesianNetwork extends Network {
         for(int j=0;j<table.size();j++) {
             String[] row = table.get(j);
             for(int i=0;i<vars.length;i++) {
-                Outcome outcome = new Outcome(vars[i],row[i]);
-                outcomes.add(outcome);
-            }     
-            
-            
+                if(!isOutcome(vars[i],row[i])) {
+                    Outcome outcome = new Outcome(vars[i],row[i]);
+                    outcomes.add(outcome);                    
+                }
+            }
         }
         
+        sortOutcomes();         
     }
     
     @Override
@@ -74,7 +76,7 @@ public class BayesianNetwork extends Network {
         if(isNode(nodeName)) {
             Outcome outcome = new Outcome(nodeName,outcomeLabel);
             outcomes.add(outcome);
-        }        
+        }               
     }
     
     public void delOutcome(String nodeName, String outcomeLabel) {
@@ -82,21 +84,95 @@ public class BayesianNetwork extends Network {
             Outcome outcome = outcomes.get(i);
             if(
                 outcome.getNodeName().equals(nodeName) &&
-                outcome.getOutcome().equals(outcomeLabel)                    
+                outcome.getNodeValue().equals(outcomeLabel)                    
             ) outcomes.remove(i);
             return;
         }
     }
     
+    public boolean isOutcome(String nodeName, String outcomeLabel) {
+        for(int i=0;i<outcomes.size();i++) {
+            Outcome outcome = outcomes.get(i);
+            if(
+                outcome.getNodeName().equals(nodeName) &&
+                outcome.getNodeValue().equals(outcomeLabel)                    
+            ) return true;
+        }
+        return false;
+    }
+    
+    public void listOutcomes(String nodeName) {
+        for(int i=0;i<outcomes.size();i++) {
+            Outcome outcome = outcomes.get(i);
+            if(outcome.getNodeName().equals(nodeName))
+                System.out.println(outcome.getNodeValue());
+        }
+    }    
+    
+    public void sortOutcomes() {
+        Collections.sort(outcomes, Outcome.ValueComparator);
+        Collections.sort(outcomes, Outcome.NodeComparator);        
+    }
+    
+    public int numOutcomes(String nodeName) {
+        int countOutcomes = 0;
+        for(int i=0;i<outcomes.size();i++) {
+            Outcome outcome = outcomes.get(i);
+            if(outcome.getNodeName().equals(nodeName))
+                countOutcomes++;
+        }
+        return countOutcomes;
+    }    
+    
     public FreqTable genFreqTable(String nodeName) {        
         return new FreqTable(nodeName, getParentsOf(nodeName), outcomes, database);
     }
     
-    public void reloadFreqTable() {
+    public void initFreqTable() {
         frequencies = new ArrayList<FreqTable>();
         for(int i=0;i<nodes.size();i++) {
             FreqTable f = genFreqTable(nodes.get(i).getNodeName());
             frequencies.add(f);
+        }
+    }
+    
+    public void print() {
+        for(int i=0;i<edges.size();i++) {
+            Edge edge = edges.get(i);
+            
+            // Get list of outcomes for from node of edge
+            String outcomesFrom = "", outcomesTo = "";
+            int numOFrom = 0, numOTo = 0;
+            int fromLimit = numOutcomes(edge.getFromNode());
+            int toLimit = numOutcomes(edge.getToNode());
+            for(int j=0;j<outcomes.size();j++) {
+                Outcome outcome = outcomes.get(j);                
+                if(outcome.getNodeName().equals(edge.getFromNode())) {
+                    outcomesFrom += outcome.getNodeValue();
+                    if(numOFrom<fromLimit-1)
+                        outcomesFrom += ",";
+                    numOFrom++;
+                }
+                if(outcome.getNodeName().equals(edge.getToNode())) {
+                    outcomesTo += outcome.getNodeValue();
+                    if(numOTo<toLimit-1)
+                        outcomesTo += ",";
+                    numOTo++;
+                }                
+            }
+            String report = "";
+            report += edge.getFromNode();
+            report += " {"+outcomesFrom+"} -> ";            
+            report += edge.getToNode();
+            report += " {"+outcomesTo+"}";
+            System.out.println(report);            
+        }
+    }
+    
+    public void printFreqTable() {
+        for(FreqTable f : frequencies) {
+            System.out.println();
+            f.print();
         }
     }
 }

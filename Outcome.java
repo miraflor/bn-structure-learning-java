@@ -1,5 +1,8 @@
 package bayesiannetworktest;
 
+import java.util.Comparator;
+
+
 /*
  * To change this license header, choose License Headers in Project Properties.
  * To change this template file, choose Tools | Templates
@@ -12,11 +15,11 @@ package bayesiannetworktest;
  */
 public class Outcome {
     private String nodeName;
-    private String outcome;
+    private String nodeValue;
     
     Outcome(String nodeName, String outcome) {
         this.nodeName = nodeName;
-        this.outcome = outcome;
+        this.nodeValue = outcome;
     }
 
     /**
@@ -29,8 +32,8 @@ public class Outcome {
     /**
      * @return the outcome
      */
-    public String getOutcome() {
-        return outcome;
+    public String getNodeValue() {
+        return nodeValue;
     }
 
     /**
@@ -41,10 +44,31 @@ public class Outcome {
     }
 
     /**
-     * @param outcome the outcome to set
+     * @param nodeValue the outcome to set
      */
-    public void setOutcome(String outcome) {
-        this.outcome = outcome;
+    public void setNodeValue(String nodeValue) {
+        this.nodeValue = nodeValue;
     }
+
+
+    @Override
+    public String toString() {
+        return nodeName+"-"+nodeValue;
+    }
+    
+    
+    public static Comparator<Outcome> NodeComparator = new Comparator<Outcome>() {
+        @Override
+        public int compare(Outcome o1, Outcome o2) {
+            return o1.getNodeName().compareTo(o2.getNodeName()); 
+        }
+    };
+
+    public static Comparator<Outcome> ValueComparator = new Comparator<Outcome>() {
+        @Override
+        public int compare(Outcome o1, Outcome o2) {
+            return o1.getNodeValue().compareTo(o2.getNodeValue()); 
+        }
+    };    
     
 }

@@ -88,7 +88,7 @@ public class Network {
         for(int i=0;i<edges.size();i++) {
             String parentName = edges.get(i).getToNode();
             if(parentName.equals(nodeName)) {
-                parents.add(parentName);
+                parents.add(edges.get(i).getFromNode());
             }
         }
         return parents;
@@ -99,10 +99,22 @@ public class Network {
         for(int i=0;i<edges.size();i++) {
             String childName = edges.get(i).getFromNode();
             if(childName.equals(nodeName)) {
-                children.add(childName);
+                children.add(edges.get(i).getToNode());
             }
         }
         return children;
     }
     
+    public void listNodes() {
+        for(int i=0;i<nodes.size();i++) {
+            System.out.println(nodes.get(i).getNodeName());
+        }
+    }
+    
+    public void listEdges() {
+        for(int i=0;i<edges.size();i++) {
+            Edge edge = edges.get(i);
+            System.out.println(edge.getFromNode()+"->"+edge.getToNode());
+        }
+    }    
 }
