@@ -12,6 +12,11 @@ import java.util.List;
  * @author default
  */
 public class Event {
-    Outcome outcome;
-    List<Outcome> givenOutcome;
+    List<Outcome> outcomeSet;
+
+    public Event(List<Outcome> outcomeSet) {
+        this.outcomeSet = outcomeSet;
+    }
+    
+    
 }

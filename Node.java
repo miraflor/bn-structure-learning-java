@@ -20,13 +20,13 @@ public class Node {
     /**
      * @param nodeName the nodeName to set
      */
-    public void setNodeName(String nodeName) {
+    public void setName(String nodeName) {
         this.nodeName = nodeName;
     }
     /**
      * @return the nodeName
      */
-    public String getNodeName() {
+    public String getName() {
         return nodeName;
     }
 }

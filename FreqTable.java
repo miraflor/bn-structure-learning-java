@@ -23,7 +23,7 @@ public class FreqTable {
         String nodeName, 
         List<String> parentsName, 
         List<Outcome> outcomes,
-        Data database
+        Database database
     ) {
         List<Outcome> uniqueRow = new ArrayList<Outcome>();
         List<Outcome> uniqueCol = new ArrayList<Outcome>();
@@ -31,16 +31,16 @@ public class FreqTable {
         // Comb through list of all outcomes        
         for(int i=0;i<outcomes.size();i++) {            
             Outcome curr = outcomes.get(i);
-            String currName = curr.getNodeName();
-            String currOutcome = curr.getNodeValue();
+            String currName = curr.getName();
+            String currOutcome = curr.getValue();
             
             // If outcome involves node of interest, then add to uniqueRow if unique            
             if(currName.equals(nodeName)) {
                 boolean found = false;
                 for(int j=0;i<uniqueRow.size();j++) {
                     Outcome u = uniqueRow.get(j);
-                    String uName = u.getNodeName();
-                    String uOutcome = u.getNodeValue();                
+                    String uName = u.getName();
+                    String uOutcome = u.getValue();                
                     if(uName.equals(currName)&&uOutcome.equals(currOutcome)) {
                         found = true;
                         break;
@@ -61,8 +61,8 @@ public class FreqTable {
                 boolean found = false;
                 for(int j=0;i<uniqueCol.size();j++) {
                     Outcome u = uniqueCol.get(j);
-                    String uName = u.getNodeName();
-                    String uOutcome = u.getNodeValue();                
+                    String uName = u.getName();
+                    String uOutcome = u.getValue();                
                     if(uName.equals(currName)&&uOutcome.equals(currOutcome)) {
                         found = true;
                         break;
@@ -72,8 +72,13 @@ public class FreqTable {
             }
         }
         
-        List<List<Outcome>> combinations = getPossibleCombinations(uniqueCol);
-        System.out.println(combinations.toString());
+        //System.out.println("xxxxxxxxxxxxxxx");
+        //System.out.println(nodeName);
+        //List<List<Outcome>> combinations = getPossibleCombinations(uniqueCol);
+        //System.out.println(combinations.toString());
+        //System.out.println(combinations.size());
+        //System.out.println("xxxxxxxxxxxxxxx");
+
         
         rows = new Outcome[uniqueRow.size()];
         rows = uniqueRow.toArray(rows);
@@ -115,8 +120,8 @@ public class FreqTable {
             while(row<rows.length) {
                 Outcome currOutcome = rows[row];
                 if(
-                   currOutcome.getNodeName().equals(nodeName) &&
-                   currOutcome.getNodeValue().equals(dataRow[colNodeName])
+                   currOutcome.getName().equals(nodeName) &&
+                   currOutcome.getValue().equals(dataRow[colNodeName])
                 ) break;
                 else row++;
             }
@@ -137,8 +142,8 @@ public class FreqTable {
                 while(col<cols.length) {
                     Outcome currOutcome = cols[col];
                     if(
-                       currOutcome.getNodeName().equals(nodeReal) &&
-                       currOutcome.getNodeValue().equals(valReal)
+                       currOutcome.getName().equals(nodeReal) &&
+                       currOutcome.getValue().equals(valReal)
                     ) break;
                     else col++;
                 }
@@ -219,12 +224,10 @@ public class FreqTable {
     }
 
     public List<List<Outcome>> getPossibleCombinations(List<Outcome> parentOutcomes) {
-        List<List<Outcome>> combinations = new ArrayList<List<Outcome>>();
-        
         List<String> nodes = new ArrayList<String>();        
         for(int i=0;i<parentOutcomes.size();i++) {
             boolean found = false;
-            String nodeName = parentOutcomes.get(i).getNodeName();
+            String nodeName = parentOutcomes.get(i).getName();
             for(int j=0;j<nodes.size();j++) {
                 if(nodes.get(j).equals(nodeName)) {
                     found = true;
@@ -238,15 +241,15 @@ public class FreqTable {
         for(int i=0;i<nodes.size();i++) {
             List<String> valueNode = new ArrayList<String>();
             for(int j=0;j<parentOutcomes.size();j++) {
-                if(nodes.get(i).equals(parentOutcomes.get(j).getNodeName()))
-                    valueNode.add(parentOutcomes.get(j).getNodeValue());
+                if(nodes.get(i).equals(parentOutcomes.get(j).getName()))
+                    valueNode.add(parentOutcomes.get(j).getValue());
             }
             values.add(valueNode);
         }           
         
         //List<List<Integer>> bigList=Arrays.asList(Arrays.asList(1,2,3),Arrays.asList(3,4),Arrays.asList(5,6));
         //System.out.println(calculate(bigList));
-        
+        List<List<Outcome>> combinations = new ArrayList<List<Outcome>>();
         return permutate(combinations,nodes,values, 0);
     }
 
@@ -256,39 +259,36 @@ public class FreqTable {
         List<List<String>> values,
         int i
     ) {
-        System.out.println(i);
         if(i<nodes.size()) {
+            List<String> currentVals = values.get(i);
+            String currentNode = nodes.get(i);
             if(combinations.size()==0) {
-                for(int j=0;j<values.get(i).size();j++) {
+                for(int j=0;j<currentVals.size();j++) {
                     List<Outcome> oList = new ArrayList<Outcome>();
-                    Outcome o = new Outcome(nodes.get(i),values.get(i).get(j));
+                    Outcome o = new Outcome(currentNode,currentVals.get(j));
                     oList.add(o);
                     combinations.add(oList);                
                 }
-                System.out.println(combinations.toString());
                 return permutate(combinations,nodes,values,i+1);
             } else {
-                List<List<Outcome>> newComb = new ArrayList<List<Outcome>>();
-                System.out.println("OLD "+newComb.toString());
-                for(int j=0;j<values.get(i).size();j++) {
+                List<List<Outcome>> newComb = new ArrayList<List<Outcome>>();                
+                for(int j=0;j<currentVals.size();j++) {
                     for(int k=0;k<combinations.size();k++) {
-                        List<Outcome> oList = combinations.get(k);
-                        System.out.println("O: "+oList.toString());
-                        oList.add(new Outcome(nodes.get(i),values.get(i).get(j)));
-                        System.out.println("E: "+oList.toString());
+                        //List<Outcome> oList = combinations.get(k);
+                        List<Outcome> oList = new ArrayList<Outcome>();
+                        for(int l=0;l<combinations.get(k).size();l++)
+                            oList.add(combinations.get(k).get(l));
+                        Outcome o = new Outcome(currentNode,currentVals.get(j));
+                        oList.add(o);
                         newComb.add(oList);
                     }
-                    System.out.println();
-                    System.out.println("N: "+newComb.toString());
-                    System.out.println();
                 }
-                System.out.println("NEW "+newComb.toString());
                 return permutate(newComb,nodes,values,i+1);
             }
         }
         return combinations;
     }
-        
+    /*    
     public static List<List<Integer>> calculate(List<List<Integer>> input) {
         List<List<Integer>> result= new ArrayList<List<Integer>>();//
 
@@ -308,5 +308,5 @@ public class FreqTable {
             }
         }
         return result;
-    }    
+    } */   
 }

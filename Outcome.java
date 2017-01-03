@@ -14,60 +14,60 @@ import java.util.Comparator;
  * @author default
  */
 public class Outcome {
-    private String nodeName;
-    private String nodeValue;
+    private String variableName;
+    private String valueName;
     
-    Outcome(String nodeName, String outcome) {
-        this.nodeName = nodeName;
-        this.nodeValue = outcome;
+    Outcome(String variableName, String valueName) {
+        this.variableName = variableName;
+        this.valueName = valueName;
     }
 
     /**
-     * @return the nodeName
+     * @return the variableName
      */
-    public String getNodeName() {
-        return nodeName;
+    public String getName() {
+        return variableName;
     }
 
     /**
      * @return the outcome
      */
-    public String getNodeValue() {
-        return nodeValue;
+    public String getValue() {
+        return valueName;
     }
 
     /**
-     * @param nodeName the nodeName to set
+     * @param variableName the variableName to set
      */
-    public void setNodeName(String nodeName) {
-        this.nodeName = nodeName;
+    public void setName(String variableName) {
+        this.variableName = variableName;
     }
 
     /**
-     * @param nodeValue the outcome to set
+     * @param valueName the outcome to set
      */
-    public void setNodeValue(String nodeValue) {
-        this.nodeValue = nodeValue;
+    public void setValue(String valueName) {
+        this.valueName = valueName;
     }
 
 
     @Override
     public String toString() {
-        return nodeName+"-"+nodeValue;
+        return variableName+"-"+valueName;
     }
     
     
-    public static Comparator<Outcome> NodeComparator = new Comparator<Outcome>() {
+    public static Comparator<Outcome> NameComparator = new Comparator<Outcome>() {
         @Override
         public int compare(Outcome o1, Outcome o2) {
-            return o1.getNodeName().compareTo(o2.getNodeName()); 
+            return o1.getName().compareTo(o2.getName()); 
         }
     };
 
     public static Comparator<Outcome> ValueComparator = new Comparator<Outcome>() {
         @Override
         public int compare(Outcome o1, Outcome o2) {
-            return o1.getNodeValue().compareTo(o2.getNodeValue()); 
+            return o1.getValue().compareTo(o2.getValue()); 
         }
     };    
     

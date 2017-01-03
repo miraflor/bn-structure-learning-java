@@ -7,32 +7,33 @@ package bayesiannetworktest;
  */
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
 /**
- *
+ * Directed Graph
  * @author default
  */
-public class Network {
+public class DirectedGraph {
     protected List<Node> nodes;
     protected List<Edge> edges;
 
-    Network() {
+    DirectedGraph() {
         this.nodes = new ArrayList<Node>();
         this.edges = new ArrayList<Edge>();
     }
     
     public boolean isNode(String nodeName) {
-        for(int i=0;i<nodes.size();i++)
-            if(nodes.get(i).getNodeName().equals(nodeName)) return true;        
+        for(Node node : nodes)
+            if(node.getName().equals(nodeName)) return true;
         return false;
     }
 
     public boolean isEdge(String nodeFromName, String nodeToName) {
-        for(int i=0;i<edges.size();i++)
+        for(Edge edge : edges)
             if(
-                edges.get(i).getFromNode().equals(nodeFromName) &&
-                edges.get(i).getToNode().equals(nodeToName)
+                edge.getFromNode().equals(nodeFromName) &&
+                edge.getToNode().equals(nodeToName)
             ) return true;        
         return false;
     }
@@ -54,41 +55,42 @@ public class Network {
         }
     }
     
-    public void delNode(String nodeName) {
-  
+    public void delNode(String nodeName) {  
         // Remove edges
-        for(int i=0;i<edges.size();i++) {
-            Edge edge = edges.get(i);
+        Iterator<Edge> edgeIt = edges.iterator();
+        while (edgeIt.hasNext()) {
+            Edge edge = edgeIt.next();
             if(
                 edge.getFromNode().equals(nodeName)||
                 edge.getToNode().equals(nodeName)
-            ) edges.remove(i);
-        }        
+            ) edgeIt.remove();
+        }
+        
         // Finally, remove node
-        for(int i=0;i<nodes.size();i++) {
-            Node node = nodes.get(i);
-            if(node.getNodeName().equals(nodeName)) 
-                nodes.remove(i);
-        }                
+        Iterator<Node> nodeIt = nodes.iterator();
+        while (nodeIt.hasNext()) {
+            if(nodeIt.next().getName().equals(nodeName)) 
+                nodeIt.remove();
+        }           
     }
 
     public void delEdge(String nodeFromName, String nodeToName) {
-        for(int i=0;i<edges.size();i++) {
-            Edge edge = edges.get(i);
+        Iterator<Edge> edgeIt = edges.iterator();
+        while (edgeIt.hasNext()) {
+            Edge edge = edgeIt.next();
             if(
                 edge.getFromNode().equals(nodeFromName)&&
                 edge.getToNode().equals(nodeToName)
-            ) edges.remove(i);
-            return;
+            ) edgeIt.remove();
         }
     }
     
     public List<String> getParentsOf(String nodeName) {
         List<String> parents = new ArrayList<String>();
-        for(int i=0;i<edges.size();i++) {
-            String parentName = edges.get(i).getToNode();
+        for(Edge edge : edges) {
+            String parentName = edge.getToNode();
             if(parentName.equals(nodeName)) {
-                parents.add(edges.get(i).getFromNode());
+                parents.add(edge.getFromNode());
             }
         }
         return parents;
@@ -96,25 +98,35 @@ public class Network {
 
     public List<String> getChildrenOf(String nodeName) {
         List<String> children = new ArrayList<String>();
-        for(int i=0;i<edges.size();i++) {
-            String childName = edges.get(i).getFromNode();
+        for(Edge edge : edges) {
+            String childName = edge.getFromNode();
             if(childName.equals(nodeName)) {
-                children.add(edges.get(i).getToNode());
+                children.add(edge.getToNode());
             }
         }
         return children;
     }
     
     public void listNodes() {
-        for(int i=0;i<nodes.size();i++) {
-            System.out.println(nodes.get(i).getNodeName());
+        for(Node node : nodes) {
+            System.out.println(node.getName());
         }
     }
     
     public void listEdges() {
-        for(int i=0;i<edges.size();i++) {
-            Edge edge = edges.get(i);
+        for(Edge edge :edges)
             System.out.println(edge.getFromNode()+"->"+edge.getToNode());
+    }
+    
+    public List<String> DFS(DirectedGraph g, String n, List<String> discovered) {
+        discovered.add(n);
+        List<String> children = getChildrenOf(n);
+        for(String child : children) {            
+            if(!discovered.contains(child)) 
+                discovered = DFS(g,child,discovered);
+            else discovered.add("&CYCLE&");
         }
-    }    
+        return discovered;
+    }   
+    
 }
