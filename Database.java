@@ -20,9 +20,9 @@ import java.util.List;
  * @author default
  */
 public class Database {
-    protected List<Variable> variables;
-    protected List<Outcome> uniqueOutcomes;
-    protected List<List<Outcome>> events;
+    private List<Variable> variables;
+    private List<Outcome> uniqueOutcomes;
+    private List<List<Outcome>> events;
     
     public Database() {
         variables = new ArrayList<>();
@@ -188,13 +188,77 @@ public class Database {
     public int countAllUniqueOutcomes() {
         return uniqueOutcomes.size();
     }    
+
     
-    public int countEvents(String eventDesc, String condKind) {
-        //return database.countInstance(eventDesc,condKind);
-        return 0;
-    }    
-        
-    public int countInstance(String condText, String condKind) {
+    public boolean isEvent(String event) {
+        System.out.println(event);
+        String[] conditions = event.split(",");
+        List<Outcome> outcomeSet = new ArrayList<>();        
+        for (String condition : conditions) {
+            String[] cond = condition.split("=");
+            outcomeSet.add(new Outcome(cond[0],cond[1]));
+        }
+        return isEvent(outcomeSet);
+    }
+    
+    public boolean isEvent(List<Outcome> conditions) {
+        Iterator<List<Outcome>> eventTable = events.iterator();
+        while (eventTable.hasNext()) {
+            boolean found = true;
+            List<Outcome> event = eventTable.next();
+            for(Outcome outcome : event) {
+                boolean match = true;
+                for(Outcome cond: conditions) {
+                    if(outcome.getName().equals(cond.getName())) {
+                        boolean eq = outcome.getValue().equals(cond.getValue());
+                        match = match && eq;
+                        break;
+                    }
+                }
+                if(!match) break;
+            }
+            if(found) return true;
+        }
+        return false;
+    }
+    
+    public void addEvent(List<Outcome> event) {
+        events.add(event);
+    }
+    
+    public void delEvent(String event) {
+        String[] conditions = event.split(",");
+        List<Outcome> outcomeSet = new ArrayList<>();        
+        for (String condition : conditions) {
+            String[] cond = condition.split("=");
+            outcomeSet.add(new Outcome(cond[0],cond[1]));
+        }
+        delEvent(outcomeSet);
+    }
+
+    public void delEvent(List<Outcome> event) {
+        Iterator<List<Outcome>> eventIt = events.iterator();
+        while (eventIt.hasNext()) {
+            boolean found = true;
+            List<Outcome> currEvent = eventIt.next();
+            for(Outcome o_currEvent : currEvent) {
+                for(Outcome o_event: event) {
+                    if(
+                        o_currEvent.getName().equals(o_event.getName()) &&
+                        o_currEvent.getValue().equals(o_event.getValue())
+                    ) found = found & true;
+                    else {
+                        found = false;
+                        break;
+                    }
+                }
+                if(!found) break;
+            }
+            if(found) eventIt.remove();
+        }
+    }
+          
+    public int countEvents(String condText, String condKind) {
         String[] conditions = condText.split(",");
         String[] varCond = new String[conditions.length];
         String[] valCond = new String[conditions.length];
@@ -231,4 +295,14 @@ public class Database {
         
     }
 
+    public void print() {
+        Iterator<List<Outcome>> eventIt = events.iterator();
+        while (eventIt.hasNext()) {
+            List<Outcome> currEvent = eventIt.next();
+            String to_print = "";                    
+            for(Outcome o_currEvent : currEvent)
+                to_print += o_currEvent.getName()+" = "+o_currEvent.getValue()+"\t";
+            System.out.println(to_print);
+        }
+    }
 }
