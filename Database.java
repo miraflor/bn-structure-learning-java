@@ -189,8 +189,22 @@ public class Database {
         return uniqueOutcomes.size();
     }    
 
+    public boolean isEventSubset(List<Outcome> event1, List<Outcome> event2) {
+        for(Outcome o1 : event1) {
+            boolean match = true;       
+            for(Outcome o2: event2) {
+                if(o1.getName().equals(o2.getName())) {
+                    boolean eq = o1.getValue().equals(o2.getValue());
+                    match = match && eq;
+                    break;
+                }
+            }
+            if(!match) return false;
+        }        
+        return true;
+    }
     
-    public boolean isEvent(String event) {
+    public List<Outcome> stringToOutcomeSet(String event) {
         System.out.println(event);
         String[] conditions = event.split(",");
         List<Outcome> outcomeSet = new ArrayList<>();        
@@ -198,25 +212,18 @@ public class Database {
             String[] cond = condition.split("=");
             outcomeSet.add(new Outcome(cond[0],cond[1]));
         }
-        return isEvent(outcomeSet);
+        return outcomeSet;
+    }
+    
+    public boolean isEvent(String event) {
+        return isEvent(stringToOutcomeSet(event));
     }
     
     public boolean isEvent(List<Outcome> conditions) {
         Iterator<List<Outcome>> eventTable = events.iterator();
-        while (eventTable.hasNext()) {
-            boolean found = true;
+        while (eventTable.hasNext()) {            
             List<Outcome> event = eventTable.next();
-            for(Outcome outcome : event) {
-                boolean match = true;
-                for(Outcome cond: conditions) {
-                    if(outcome.getName().equals(cond.getName())) {
-                        boolean eq = outcome.getValue().equals(cond.getValue());
-                        match = match && eq;
-                        break;
-                    }
-                }
-                if(!match) break;
-            }
+            boolean found = isEventSubset(event,conditions);
             if(found) return true;
         }
         return false;
@@ -227,34 +234,15 @@ public class Database {
     }
     
     public void delEvent(String event) {
-        String[] conditions = event.split(",");
-        List<Outcome> outcomeSet = new ArrayList<>();        
-        for (String condition : conditions) {
-            String[] cond = condition.split("=");
-            outcomeSet.add(new Outcome(cond[0],cond[1]));
-        }
-        delEvent(outcomeSet);
+        delEvent(stringToOutcomeSet(event));
     }
 
-    public void delEvent(List<Outcome> event) {
-        Iterator<List<Outcome>> eventIt = events.iterator();
-        while (eventIt.hasNext()) {
-            boolean found = true;
-            List<Outcome> currEvent = eventIt.next();
-            for(Outcome o_currEvent : currEvent) {
-                for(Outcome o_event: event) {
-                    if(
-                        o_currEvent.getName().equals(o_event.getName()) &&
-                        o_currEvent.getValue().equals(o_event.getValue())
-                    ) found = found & true;
-                    else {
-                        found = false;
-                        break;
-                    }
-                }
-                if(!found) break;
-            }
-            if(found) eventIt.remove();
+    public void delEvent(List<Outcome> eventToDelete) {
+        Iterator<List<Outcome>> eventTable = events.iterator();
+        while (eventTable.hasNext()) {            
+            List<Outcome> event = eventTable.next();
+            boolean found = isEventSubset(event,eventToDelete);
+            if(found) eventTable.remove();
         }
     }
           
