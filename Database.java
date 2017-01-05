@@ -64,7 +64,7 @@ public class Database {
         }
         
         // Sort Unique Outcomes
-        sortUniqueOutcomes(); 
+        refreshUniqueOutcomes(); 
     }
     
     public boolean isVariable(String variableName) {
@@ -88,7 +88,7 @@ public class Database {
             if(outcomeIt.next().getName().equals(variableName)) 
                 outcomeIt.remove();
         }
-        sortUniqueOutcomes();
+        refreshUniqueOutcomes();
 
         // Remove outcome from events
         for(List<Outcome> event : events) {
@@ -133,7 +133,7 @@ public class Database {
             Outcome outcome = new Outcome(variableName,outcomeLabel);
             uniqueOutcomes.add(outcome);
         }
-        sortUniqueOutcomes();
+        refreshUniqueOutcomes();
     }
     
     public void delUniqueOutcome(String variableName, String outcomeLabel) {
@@ -147,7 +147,16 @@ public class Database {
                 return;
             }
         }
-        sortUniqueOutcomes();
+        refreshUniqueOutcomes();
+
+        // Delete from events
+        List<Outcome> eventToDelete = new ArrayList<>();
+        eventToDelete.add(new Outcome(variableName,outcomeLabel));
+        Iterator<List<Outcome>> eventTable = events.iterator();
+        while (eventTable.hasNext()) {            
+            List<Outcome> event = eventTable.next();
+            if(isEventSubset(event,eventToDelete)) eventTable.remove();
+        }
     }
 
     public List<String> getUniqueOutcomes(String variableName) {
@@ -170,10 +179,20 @@ public class Database {
         for(Variable variable : variables)
             listUniqueOutcomes(variable.getName());
     }
-    
-    public void sortUniqueOutcomes() {
+        
+    public void refreshUniqueOutcomes(String... upon) {
+        if(upon.equals("DELETE")) {
+            // Delete all unique outcomes that doesn't have an event anymore      
+            Iterator<Outcome> outcomeIt = uniqueOutcomes.iterator();
+            while (outcomeIt.hasNext()) {
+                Outcome o = outcomeIt.next();
+                if(!isEvent(o.getName()+"="+o.getValue()))
+                    outcomeIt.remove();      
+            }
+        }
+        // Sort unique outcomes
         Collections.sort(uniqueOutcomes, Outcome.ValueComparator);
-        Collections.sort(uniqueOutcomes, Outcome.NameComparator);        
+        Collections.sort(uniqueOutcomes, Outcome.NameComparator);     
     }
     
     public int countUniqueOutcomes(String variableName) {
@@ -204,8 +223,19 @@ public class Database {
         return true;
     }
     
+    public boolean intersectsEvent(List<Outcome> event1, List<Outcome> event2) {
+        for(Outcome o1 : event1) {
+            for(Outcome o2: event2) {
+                if(o1.getName().equals(o2.getName())) {
+                    if(o1.getValue().equals(o2.getValue())) 
+                        return true;
+                }
+            }
+        }        
+        return false;
+    }
+    
     public List<Outcome> stringToOutcomeSet(String event) {
-        System.out.println(event);
         String[] conditions = event.split(",");
         List<Outcome> outcomeSet = new ArrayList<>();        
         for (String condition : conditions) {
@@ -220,17 +250,16 @@ public class Database {
     }
     
     public boolean isEvent(List<Outcome> conditions) {
-        Iterator<List<Outcome>> eventTable = events.iterator();
-        while (eventTable.hasNext()) {            
-            List<Outcome> event = eventTable.next();
-            boolean found = isEventSubset(event,conditions);
-            if(found) return true;
-        }
+        for(List<Outcome> event : events)
+            if(isEventSubset(event,conditions)) 
+                return true;
         return false;
     }
     
     public void addEvent(List<Outcome> event) {
         events.add(event);
+        for(Outcome outcome : event)
+            addUniqueOutcome(outcome.getName(),outcome.getValue());
     }
     
     public void delEvent(String event) {
@@ -241,43 +270,35 @@ public class Database {
         Iterator<List<Outcome>> eventTable = events.iterator();
         while (eventTable.hasNext()) {            
             List<Outcome> event = eventTable.next();
-            boolean found = isEventSubset(event,eventToDelete);
-            if(found) eventTable.remove();
+            if(isEventSubset(event,eventToDelete)) eventTable.remove();
         }
-    }
-          
-    public int countEvents(String condText, String condKind) {
-        String[] conditions = condText.split(",");
-        String[] varCond = new String[conditions.length];
-        String[] valCond = new String[conditions.length];
-        
-        for(int i=0;i<conditions.length;i++) {
-            String[] condition = conditions[i].split("=");
-            varCond[i] = condition[0];
-            valCond[i] = condition[1];
-        }
-       
-        int count = 0;
-        for(List<Outcome> event : events) {
-            boolean found = false;
-            for(Outcome outcome : event) {
-                for(int i=0;i<conditions.length;i++) {
-                    if(varCond[i].equals(outcome.getName())) {
-                        if(i==0 & condKind.equals("AND")) found = true; // default value
-                        boolean found_ = outcome.getValue().equals(valCond[i]);
-                        if(condKind.equals("OR"))
-                            found = found | found_;
-                        else if(condKind.equals("AND"))
-                            found = found & found_;
-                    }
-                }                
-            }
-            if(found) count++;
-        }            
-
-        return count;
+        refreshUniqueOutcomes("DELETE");
     }
     
+    public int countEvents(String event) {
+        return countEvents(stringToOutcomeSet(event));
+    }    
+    
+    public int countEvents(List<Outcome> eventToSearch) {
+        int count = 0;
+        for(List<Outcome> event : events)
+            if(isEventSubset(event,eventToSearch)) 
+                count++;
+        return count;
+    }
+
+    public int countEventsOR(String event) {
+        return countEventsOR(stringToOutcomeSet(event));
+    } 
+    
+    public int countEventsOR(List<Outcome> eventToSearch) {
+        int count = 0;
+        for(List<Outcome> event : events)
+            if(intersectsEvent(event,eventToSearch)) 
+                count++;
+        return count;
+    }    
+        
     /* Admits only 1 variable as condText */
     public void genFreqTable(String condText, String givenText) {
         
