@@ -110,19 +110,27 @@ public class DBNTester {
           */
 
         Database p = new Database("D:/data_bn.csv");
-        p.listVariables();
-        p.listAllUniqueOutcomes();
+        p.printVariables();
+        p.printAllUniqueOutcomes();
         System.out.println(p.countAllUniqueOutcomes());
-        System.out.println(p.countEvents("A=1,E=2","OR"));
+        System.out.println(p.countEvents("D=0,A=1,B=1"));
+        System.out.println(p.countEventsOR("D=0,A=1"));
         p.print();
-        System.out.println(p.isEvent("A=2,B=0,C=1,D=2,E=2"));
+        //p.delEvent("A=2,B=0,C=1,D=2,E=2");
+        //p.delEvent("D=0");
+        p.delUniqueOutcome("D","0");
+        //p.delVariable("B");
         System.out.println("---------------");
-        //p.print();
-
+        p.print();
+        p.printAllUniqueOutcomes();
+        p.addEvent("F=4,A=2");
+        System.out.println("---------------");
+        p.print();
+        p.printAllUniqueOutcomes();
         
         //Database c = new Database("D:/coral_bn.csv");
-        //c.listVariables();
-        //c.listAllUniqueOutcomes();
+        //c.printVariables();
+        //c.printAllUniqueOutcomes();
         //System.out.println(c.countAllUniqueOutcomes());  
         //System.out.println(c.countEvents("Crustacean=1,Sponge=0,Polychaete=1","OR"));
     }

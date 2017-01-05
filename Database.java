@@ -53,18 +53,13 @@ public class Database {
         while((line = textReader.readLine()) != null) {
             String[] row = line.split(",");
             List<Outcome> event = new ArrayList<>();            
-            for(int i=0;i<row.length;i++) {
-                Variable currVar = variables.get(i);
-                Outcome currOutcome = new Outcome(currVar.getName(),row[i]);
-                event.add(currOutcome);
-                if(!isUniqueOutcome(currVar.getName(),row[i]))
-                    uniqueOutcomes.add(currOutcome);
-            }            
-            events.add(event);
+            for(int i=0;i<row.length;i++)
+                event.add(new Outcome(variables.get(i).getName(),row[i]));
+            addEvent(event);
         }
         
         // Sort Unique Outcomes
-        refreshUniqueOutcomes(); 
+        sortUniqueOutcomes(); 
     }
     
     public boolean isVariable(String variableName) {
@@ -81,7 +76,6 @@ public class Database {
     }
     
     public void delVariable(String variableName) {
-
         // Remove unique outcomes
         Iterator<Outcome> outcomeIt = uniqueOutcomes.iterator();
         while(outcomeIt.hasNext()) {
@@ -89,7 +83,7 @@ public class Database {
                 outcomeIt.remove();
         }
         refreshUniqueOutcomes();
-
+        sortUniqueOutcomes();
         // Remove outcome from events
         for(List<Outcome> event : events) {
             outcomeIt = event.iterator();
@@ -97,8 +91,7 @@ public class Database {
                 if(outcomeIt.next().getName().equals(variableName)) 
                     outcomeIt.remove();
             }            
-        }
-        
+        }        
         // Finally, remove variable
         Iterator<Variable> varIt = variables.iterator();
         while (varIt.hasNext()) {
@@ -111,9 +104,12 @@ public class Database {
         return variables;
     }
     
-    public void listVariables() {
+    public void printVariables() {
+        System.out.print("Variables: { ");
         for(Variable variable : variables)
-            System.out.println(variable.getName());
+            System.out.print(variable.getName()+" ");
+        System.out.print("} ");
+        System.out.println();
     }
     
     public boolean isUniqueOutcome(String variableName, String outcomeLabel) {
@@ -129,33 +125,28 @@ public class Database {
     }
     
     public void addUniqueOutcome(String variableName, String outcomeLabel) {
-        if(isVariable(variableName)) {
+        addVariable(variableName);
+        if(!isUniqueOutcome(variableName,outcomeLabel)) {
             Outcome outcome = new Outcome(variableName,outcomeLabel);
             uniqueOutcomes.add(outcome);
+            sortUniqueOutcomes();
         }
-        refreshUniqueOutcomes();
     }
     
     public void delUniqueOutcome(String variableName, String outcomeLabel) {
         Iterator<Outcome> outcomeIt = uniqueOutcomes.iterator();
         while (outcomeIt.hasNext()) {
+            Outcome o = outcomeIt.next();
             if(
-                outcomeIt.next().getName().equals(variableName) &&
-                outcomeIt.next().getValue().equals(outcomeLabel)
+                o.getName().equals(variableName) &&
+                o.getValue().equals(outcomeLabel)
             ) {
                 outcomeIt.remove();
+                sortUniqueOutcomes();
+                // Delete from events
+                delEvent(variableName+"="+outcomeLabel);
                 return;
-            }
-        }
-        refreshUniqueOutcomes();
-
-        // Delete from events
-        List<Outcome> eventToDelete = new ArrayList<>();
-        eventToDelete.add(new Outcome(variableName,outcomeLabel));
-        Iterator<List<Outcome>> eventTable = events.iterator();
-        while (eventTable.hasNext()) {            
-            List<Outcome> event = eventTable.next();
-            if(isEventSubset(event,eventToDelete)) eventTable.remove();
+            }     
         }
     }
 
@@ -167,32 +158,44 @@ public class Database {
         }
         return valueNames;
     }
-    
-    public void listUniqueOutcomes(String variableName) {
-        List<String> valueNames = getUniqueOutcomes(variableName);        
-        for(String valueName : valueNames) {
-            System.out.println(variableName+"-"+valueName);
-        }
+
+    public void printUniqueOutcomes(String variableName) {
+        printUniqueOutcomes(variableName,false);
     }
     
-    public void listAllUniqueOutcomes() {
+    public void printUniqueOutcomes(String variableName, boolean terminal) {
+        List<String> valueNames = getUniqueOutcomes(variableName);
+        String to_print;
+        if(terminal) to_print = "Unique Outcomes for "+variableName+": { ";
+        else to_print = "{ ";
+        for(String valueName : valueNames)
+            to_print += variableName+"="+valueName+" ";
+        if(terminal) System.out.println(to_print+"} ");
+        else System.out.print(to_print+"} ");
+    }
+    
+    public void printAllUniqueOutcomes() {
+        System.out.print("All Unique Outcomes: { ");
         for(Variable variable : variables)
-            listUniqueOutcomes(variable.getName());
+            printUniqueOutcomes(variable.getName(),false);
+        System.out.print("} ");
+        System.out.println();
     }
-        
-    public void refreshUniqueOutcomes(String... upon) {
-        if(upon.equals("DELETE")) {
-            // Delete all unique outcomes that doesn't have an event anymore      
-            Iterator<Outcome> outcomeIt = uniqueOutcomes.iterator();
-            while (outcomeIt.hasNext()) {
-                Outcome o = outcomeIt.next();
-                if(!isEvent(o.getName()+"="+o.getValue()))
-                    outcomeIt.remove();      
-            }
-        }
+    
+    public void sortUniqueOutcomes() {
         // Sort unique outcomes
         Collections.sort(uniqueOutcomes, Outcome.ValueComparator);
-        Collections.sort(uniqueOutcomes, Outcome.NameComparator);     
+        Collections.sort(uniqueOutcomes, Outcome.NameComparator); 
+    }
+    
+    public void refreshUniqueOutcomes() {
+        // Delete all unique outcomes that doesn't have an event anymore      
+        Iterator<Outcome> outcomeIt = uniqueOutcomes.iterator();
+        while (outcomeIt.hasNext()) {
+            Outcome o = outcomeIt.next();
+            if(!isEvent(o.getName()+"="+o.getValue()))
+                outcomeIt.remove();      
+        }    
     }
     
     public int countUniqueOutcomes(String variableName) {
@@ -255,11 +258,16 @@ public class Database {
                 return true;
         return false;
     }
+
+    public void addEvent(String event) {
+        addEvent(stringToOutcomeSet(event));
+    }
     
     public void addEvent(List<Outcome> event) {
+        sortEvent(event);
         events.add(event);
         for(Outcome outcome : event)
-            addUniqueOutcome(outcome.getName(),outcome.getValue());
+            addUniqueOutcome(outcome.getName(),outcome.getValue()); 
     }
     
     public void delEvent(String event) {
@@ -272,7 +280,13 @@ public class Database {
             List<Outcome> event = eventTable.next();
             if(isEventSubset(event,eventToDelete)) eventTable.remove();
         }
-        refreshUniqueOutcomes("DELETE");
+        refreshUniqueOutcomes();
+        sortUniqueOutcomes();
+    }
+    
+    public void sortEvent(List<Outcome> event) {
+        Collections.sort(event, Outcome.ValueComparator);
+        Collections.sort(event, Outcome.NameComparator);
     }
     
     public int countEvents(String event) {
@@ -310,7 +324,7 @@ public class Database {
             List<Outcome> currEvent = eventIt.next();
             String to_print = "";                    
             for(Outcome o_currEvent : currEvent)
-                to_print += o_currEvent.getName()+" = "+o_currEvent.getValue()+"\t";
+                to_print += o_currEvent.getName()+"="+o_currEvent.getValue()+"\t";
             System.out.println(to_print);
         }
     }
