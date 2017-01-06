@@ -6,6 +6,7 @@
 package bayesiannetworktest;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -108,7 +109,7 @@ public class DBNTester {
         List<String> d = g.DFS(g, "A", d_);
         System.out.println(d.contains("CYCLE"));
           */
-
+///*
         Database p = new Database("D:/data_bn.csv");
         p.printVariables();
         p.printAllUniqueOutcomes();
@@ -120,19 +121,52 @@ public class DBNTester {
         //p.delEvent("D=0");
         p.delUniqueOutcome("D","0");
         //p.delVariable("B");
-        System.out.println("---------------");
         p.print();
         p.printAllUniqueOutcomes();
         p.addEvent("F=4,A=2");
-        System.out.println("---------------");
         p.print();
         p.printAllUniqueOutcomes();
-        
-        //Database c = new Database("D:/coral_bn.csv");
-        //c.printVariables();
-        //c.printAllUniqueOutcomes();
-        //System.out.println(c.countAllUniqueOutcomes());  
-        //System.out.println(c.countEvents("Crustacean=1,Sponge=0,Polychaete=1","OR"));
+        p.genFreqTable("A,B", "C,D");
+
+        System.out.println("-----");        
+
+        List<List<String>> Lists = new ArrayList<>();
+        //X: [A, B, C] 
+        //Y: [W, X, Y, Z]
+        List<String> X = new ArrayList<>();
+        List<String> Y = new ArrayList<>();
+        List<String> Z = new ArrayList<>();
+        X.add("A");
+        X.add("B");
+        X.add("C");
+        Y.add("W");
+        Y.add("X");
+        Y.add("Y");
+        Y.add("Z");
+        Z.add("1");
+        Z.add("2");
+        Lists.add(X);
+        Lists.add(Y);
+        Lists.add(Z);
+        ///*
+        List<List<String>> Result = new ArrayList<>();        
+        List<String> EmptyString = new ArrayList<>();     
+        p.permutate(Lists, Result, 0, EmptyString);
+        System.out.println("Givens: "+Arrays.deepToString(Result.toArray()));
+        //*/
+        ///*
+
+        System.out.println(Arrays.toString(p.permutateEventString("A,B,D").toArray()));
+        //*/
+  //*/      
+  /*
+        Database c = new Database("D:/coral_bn.csv");
+        c.printVariables();
+        c.printAllUniqueOutcomes();
+        c.print();
+        System.out.println(c.countAllUniqueOutcomes());  
+        System.out.println(c.countEvents("Crustacean=1,Sponge=0,Polychaete=1"));
+*/
     }
 
 

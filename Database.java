@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -23,15 +24,18 @@ public class Database {
     private List<Variable> variables;
     private List<Outcome> uniqueOutcomes;
     private List<List<Outcome>> events;
+    private String databaseName;
     
     public Database() {
         variables = new ArrayList<>();
         uniqueOutcomes = new ArrayList<>();
-        events = new ArrayList<>();                
+        events = new ArrayList<>();
+        databaseName = "Unknown database";
     }
     
     public Database(String path) {
         this();
+        databaseName = path;
         try {
             loadData(path);
         } catch(Exception e) {
@@ -39,6 +43,14 @@ public class Database {
         }        
     }
 
+    public void setName(String databaseName) {
+        this.databaseName = databaseName;
+    }
+    
+    public String getName() {
+        return databaseName;
+    }
+    
     public void loadData(String path) throws IOException {
         FileReader fr = new FileReader(path);
         BufferedReader textReader = new BufferedReader(fr);
@@ -312,13 +324,106 @@ public class Database {
                 count++;
         return count;
     }    
-        
+    
+    public List<List<Outcome>> permutateEvent(String variableSet) {
+        String[] variableNames = variableSet.split(",");
+        List<List<Outcome>> outcomeSets = new ArrayList<>();
+        for (String varName : variableNames) {
+            List<Outcome> event = new ArrayList<>();
+            List<String> uniqueOutcomes = getUniqueOutcomes(varName);
+            for(String outcome : uniqueOutcomes)
+                event.add(new Outcome(varName,outcome));
+            outcomeSets.add(event);
+        }
+        List<List<Outcome>> result = new ArrayList<>();         
+        List<Outcome> current = new ArrayList<>();        
+        permutateOutcomes(outcomeSets, result, 0, current);        
+        return result;
+    }
+
+    public List<List<String>> permutateEventString(String variableSet) {
+        String[] variableNames = variableSet.split(",");
+        List<List<String>> outcomeSets = new ArrayList<>();
+        for (String varName : variableNames) {
+            List<String> event = new ArrayList<>();
+            List<String> uniqueOutcomes = getUniqueOutcomes(varName);
+            for(String outcome : uniqueOutcomes)
+                event.add(varName+"="+outcome);
+            outcomeSets.add(event);
+        }
+        List<List<String>> result = new ArrayList<>();         
+        List<String> current = new ArrayList<>();        
+        permutate(outcomeSets, result, 0, current);        
+        return result;
+    }    
+
+    public void permutateOutcomes(
+        List<List<Outcome>> varOutcomeSet, 
+        List<List<Outcome>> result, 
+        int depth, 
+        List<Outcome> current
+    ) {
+        if(depth == varOutcomeSet.size()) {
+           result.add(current);
+           return;
+        }
+        for(int i = 0; i < varOutcomeSet.get(depth).size(); ++i) {
+            List<Outcome> newCurrent = new ArrayList<>();
+            newCurrent.addAll(current);
+            newCurrent.add(varOutcomeSet.get(depth).get(i));
+            permutateOutcomes(
+                varOutcomeSet, 
+                result, 
+                depth + 1, 
+                newCurrent
+            );
+        }
+    }        
+    
+    public void permutate(
+        List<List<String>> Lists, 
+        List<List<String>> result, 
+        int depth, 
+        List<String> current
+    ) {
+        if(depth == Lists.size()) {
+           result.add(current);
+           return;
+        }
+        for(int i = 0; i < Lists.get(depth).size(); ++i) {
+            List<String> newCurrent = new ArrayList<>();
+            newCurrent.addAll(current);
+            newCurrent.add(Lists.get(depth).get(i));            
+            permutate(
+                Lists, 
+                result, 
+                depth + 1, 
+                newCurrent
+            );
+        }
+    }    
+    
     /* Admits only 1 variable as condText */
-    public void genFreqTable(String condText, String givenText) {
-        
+    public void genFreqTable(String varText, String givenText) {
+        List<List<String>> variables = permutateEventString(varText);
+        List<List<String>> givens = permutateEventString(givenText);
+        System.out.println("Variables: "+Arrays.deepToString(variables.toArray()));
+        System.out.println("Givens: "+Arrays.deepToString(givens.toArray()));
+        System.out.println(variables.size());
+        System.out.println(givens.size());        
+        int[][] freqTable = new int[variables.size()][givens.size()];
+        for(int i=0;i<variables.size();i++) {
+            for(int j=0;j<givens.size();j++) {
+                //System.out.println(variables.get(i)+givens.get(j));
+                //freqTable[i][j] = countEvents(variables.get(i)+givens.get(j));
+            }
+        }
+        System.out.println(Arrays.deepToString(freqTable));
     }
 
     public void print() {
+        System.out.println("________________________________________________");
+        System.out.println("\nDatabase: "+databaseName);
         Iterator<List<Outcome>> eventIt = events.iterator();
         while (eventIt.hasNext()) {
             List<Outcome> currEvent = eventIt.next();
@@ -327,5 +432,6 @@ public class Database {
                 to_print += o_currEvent.getName()+"="+o_currEvent.getValue()+"\t";
             System.out.println(to_print);
         }
+        System.out.println("________________________________________________\n");
     }
 }
