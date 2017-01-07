@@ -251,7 +251,7 @@ public class Database {
     }
     
     public List<Outcome> stringToOutcomeSet(String event) {
-        String[] conditions = event.split(",");
+        List<String> conditions = purgeDuplicates(event.split(","));
         List<Outcome> outcomeSet = new ArrayList<>();        
         for (String condition : conditions) {
             String[] cond = condition.split("=");
@@ -325,8 +325,9 @@ public class Database {
         return count;
     }    
     
-    public List<List<Outcome>> permutateEvent(String variableSet) {
-        String[] variableNames = variableSet.split(",");
+    public List<List<Outcome>> getPermutation(String variableSet) {        
+        List<String> variableNames = purgeDuplicates(variableSet.split(","));      
+        // Generate list of outcomes
         List<List<Outcome>> outcomeSets = new ArrayList<>();
         for (String varName : variableNames) {
             List<Outcome> event = new ArrayList<>();
@@ -334,15 +335,17 @@ public class Database {
             for(String outcome : uniqueOutcomes)
                 event.add(new Outcome(varName,outcome));
             outcomeSets.add(event);
-        }
+        }        
+        // Generate permutation
         List<List<Outcome>> result = new ArrayList<>();         
         List<Outcome> current = new ArrayList<>();        
-        permutateOutcomes(outcomeSets, result, 0, current);        
+        permutate(outcomeSets, result, 0, current);        
         return result;
     }
 
-    public List<List<String>> permutateEventString(String variableSet) {
-        String[] variableNames = variableSet.split(",");
+    public List<List<String>> getPermutationString(String variableSet) {
+        List<String> variableNames = purgeDuplicates(variableSet.split(","));      
+        // Generate list of outcomes
         List<List<String>> outcomeSets = new ArrayList<>();
         for (String varName : variableNames) {
             List<String> event = new ArrayList<>();
@@ -351,13 +354,14 @@ public class Database {
                 event.add(varName+"="+outcome);
             outcomeSets.add(event);
         }
+        // Generate permutation
         List<List<String>> result = new ArrayList<>();         
         List<String> current = new ArrayList<>();        
-        permutate(outcomeSets, result, 0, current);        
+        permutateString(outcomeSets, result, 0, current);        
         return result;
     }    
 
-    public void permutateOutcomes(
+    public void permutate(
         List<List<Outcome>> varOutcomeSet, 
         List<List<Outcome>> result, 
         int depth, 
@@ -371,7 +375,7 @@ public class Database {
             List<Outcome> newCurrent = new ArrayList<>();
             newCurrent.addAll(current);
             newCurrent.add(varOutcomeSet.get(depth).get(i));
-            permutateOutcomes(
+            permutate(
                 varOutcomeSet, 
                 result, 
                 depth + 1, 
@@ -380,7 +384,7 @@ public class Database {
         }
     }        
     
-    public void permutate(
+    public void permutateString(
         List<List<String>> Lists, 
         List<List<String>> result, 
         int depth, 
@@ -394,7 +398,7 @@ public class Database {
             List<String> newCurrent = new ArrayList<>();
             newCurrent.addAll(current);
             newCurrent.add(Lists.get(depth).get(i));            
-            permutate(
+            permutateString(
                 Lists, 
                 result, 
                 depth + 1, 
@@ -403,19 +407,38 @@ public class Database {
         }
     }    
     
+    public List<String> purgeDuplicates(String[] strings) {
+        List<String> purgedStrings = new ArrayList<>();
+        for (String str: strings) {
+            if(!purgedStrings.contains(str)) 
+                purgedStrings.add(str);
+        }
+        return purgedStrings;
+    }
+    
     /* Admits only 1 variable as condText */
     public void genFreqTable(String varText, String givenText) {
-        List<List<String>> variables = permutateEventString(varText);
-        List<List<String>> givens = permutateEventString(givenText);
+        List<List<Outcome>> variables = getPermutation(varText);
+        List<List<Outcome>> givens = getPermutation(givenText);
+        /*
         System.out.println("Variables: "+Arrays.deepToString(variables.toArray()));
         System.out.println("Givens: "+Arrays.deepToString(givens.toArray()));
         System.out.println(variables.size());
-        System.out.println(givens.size());        
+        System.out.println(givens.size());
+        */
         int[][] freqTable = new int[variables.size()][givens.size()];
         for(int i=0;i<variables.size();i++) {
             for(int j=0;j<givens.size();j++) {
                 //System.out.println(variables.get(i)+givens.get(j));
-                //freqTable[i][j] = countEvents(variables.get(i)+givens.get(j));
+                List<Outcome> joint = new ArrayList<>();
+                joint.addAll(variables.get(i));
+                joint.addAll(givens.get(j));
+                freqTable[i][j] = countEvents(joint);
+                System.out.println("Variables: "+Arrays.deepToString(variables.get(i).toArray()));
+                System.out.println("Givens: "+Arrays.deepToString(givens.get(j).toArray()));
+                System.out.println("Joint: "+Arrays.deepToString(joint.toArray()));
+                System.out.println("Count: "+countEvents(joint));
+                System.out.println("--");
             }
         }
         System.out.println(Arrays.deepToString(freqTable));

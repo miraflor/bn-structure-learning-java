@@ -113,23 +113,24 @@ public class DBNTester {
         Database p = new Database("D:/data_bn.csv");
         p.printVariables();
         p.printAllUniqueOutcomes();
-        System.out.println(p.countAllUniqueOutcomes());
-        System.out.println(p.countEvents("D=0,A=1,B=1"));
-        System.out.println(p.countEventsOR("D=0,A=1"));
+        //System.out.println(p.countAllUniqueOutcomes());
+        //System.out.println(p.countEvents("D=0,A=1,B=1"));
+        //System.out.println(p.countEventsOR("D=0,A=1"));
         p.print();
         //p.delEvent("A=2,B=0,C=1,D=2,E=2");
         //p.delEvent("D=0");
-        p.delUniqueOutcome("D","0");
+        //p.delUniqueOutcome("D","0");
         //p.delVariable("B");
-        p.print();
+        //p.print();
+        //p.printAllUniqueOutcomes();
+        //p.addEvent("F=4,A=2");
+        //p.print();
         p.printAllUniqueOutcomes();
-        p.addEvent("F=4,A=2");
-        p.print();
-        p.printAllUniqueOutcomes();
-        p.genFreqTable("A,B", "C,D");
+        p.genFreqTable("B","C,C");
 
         System.out.println("-----");        
 
+        /*
         List<List<String>> Lists = new ArrayList<>();
         //X: [A, B, C] 
         //Y: [W, X, Y, Z]
@@ -151,12 +152,13 @@ public class DBNTester {
         ///*
         List<List<String>> Result = new ArrayList<>();        
         List<String> EmptyString = new ArrayList<>();     
-        p.permutate(Lists, Result, 0, EmptyString);
-        System.out.println("Givens: "+Arrays.deepToString(Result.toArray()));
+        //p.permutate(Lists, Result, 0, EmptyString);
+        //System.out.println("Givens: "+Arrays.deepToString(Result.toArray()));
         //*/
         ///*
+        
 
-        System.out.println(Arrays.toString(p.permutateEventString("A,B,D").toArray()));
+        //System.out.println(Arrays.toString(p.getPermutationString("B,C,F").toArray()));
         //*/
   //*/      
   /*
