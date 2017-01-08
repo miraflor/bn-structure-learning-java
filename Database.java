@@ -433,8 +433,7 @@ public class Database {
             for(int j=0;j<colSize;j++) {
                 List<Outcome> joint = new ArrayList<>();
                 if(rowSize<=rows.size()) joint.addAll(rows.get(i));
-                if(rowSize<=cols.size()) joint.addAll(cols.get(j));
-                List<Outcome> final_joint = new ArrayList<>();                
+                if(colSize<=cols.size()) joint.addAll(cols.get(j));
                 freqTable[i][j] = countEvents(joint);
             }
         }
