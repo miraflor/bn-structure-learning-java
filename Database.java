@@ -231,12 +231,12 @@ public class Database {
 
     public boolean isEventSubset(List<Outcome> event1, List<Outcome> event2) {
         for(Outcome o1 : event1) {
-            boolean match = true;       
+            boolean match = true;
             for(Outcome o2: event2) {
                 if(o1.getName().equals(o2.getName())) {
                     boolean eq = o1.getValue().equals(o2.getValue());
                     match = match && eq;
-                    break;
+                    //break; // This is crucial: activating this allows inconsistent events
                 }
             }
             if(!match) return false;
@@ -434,10 +434,8 @@ public class Database {
                 List<Outcome> joint = new ArrayList<>();
                 if(rowSize<=rows.size()) joint.addAll(rows.get(i));
                 if(rowSize<=cols.size()) joint.addAll(cols.get(j));
+                List<Outcome> final_joint = new ArrayList<>();                
                 freqTable[i][j] = countEvents(joint);
-                String joint_string = "";
-                for(Outcome js : joint) joint_string += js.getName()+"="+js.getValue()+" ";
-                System.out.println("joint ("+countEvents(joint)+"): "+joint_string);
             }
         }
         return new FreqTable(rows,cols,freqTable);

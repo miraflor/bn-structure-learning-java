@@ -126,7 +126,7 @@ public class DBNTester {
         //p.addEvent("F=4,A=2");
         //p.print();
         p.printAllUniqueOutcomes();
-        FreqTable bc = p.genFreqTable("","");
+        FreqTable bc = p.genFreqTable("A,B","C");
         bc.print();
         
         System.out.println("-----");        
