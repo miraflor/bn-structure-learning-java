@@ -51,26 +51,33 @@ public class FreqTable {
      * print the freqTable
      */
     public void print() {
-        for(int i=-1;i<rows.size();i++) {
-            for(int j=-1;j<cols.size();j++) {
+        int rowSize = rows.size()>0 ? rows.size() : 1;
+        int colSize = cols.size()>0 ? cols.size() : 1;        
+        for(int i=-1;i<rowSize;i++) {
+            for(int j=-1;j<colSize;j++) {
                 if(i<0 && j<0) {
                     System.out.print("Table: \t");
                 }
                 else if(i<0) {
                     //System.out.print("Col "+(j+1)+"\t");
                     String colName = "[ ";
-                    List<Outcome> col = cols.get(j);
-                    for(Outcome outcome : col)
-                        colName += outcome.getName()+"="+outcome.getValue()+" ";
+                    if(j<cols.size()) {
+                        List<Outcome> col = cols.get(j);
+                        for(Outcome outcome : col)
+                            colName += outcome.getName()+"="+outcome.getValue()+" ";
+                    } else colName +="Total ";
                     colName += "]\t";
-                    System.out.print(colName);                    
+                    System.out.print(colName);
+                    
                 }
                 else if(j<0) {
                     //System.out.print("Row "+(i+1)+"\t");
                     String rowName = "[ ";
-                    List<Outcome> row = rows.get(i);
-                    for(Outcome outcome : row)
-                        rowName += outcome.getName()+"="+outcome.getValue()+" ";
+                    if(i<rows.size()) {
+                        List<Outcome> row = rows.get(i);
+                        for(Outcome outcome : row)
+                            rowName += outcome.getName()+"="+outcome.getValue()+" ";
+                    } else rowName +="Total ";
                     rowName += "]\t";
                     System.out.print(rowName);
                 }

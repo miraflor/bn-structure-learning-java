@@ -46,7 +46,10 @@ public class Database {
     public void setName(String databaseName) {
         this.databaseName = databaseName;
     }
-    
+
+    /**
+     * @return the databaseName
+     */    
     public String getName() {
         return databaseName;
     }
@@ -111,7 +114,10 @@ public class Database {
                 varIt.remove();
         }
     }
-    
+
+    /**
+     * @return the variables
+     */    
     public List<Variable> getVariables() {
         return variables;
     }
@@ -335,7 +341,7 @@ public class Database {
     }
     
     public List<List<Outcome>> getPermutation(String variableSet) {        
-        List<String> variableNames = purgeDuplicates(variableSet.split(","));      
+        List<String> variableNames = purgeDuplicates(variableSet.split(","));
         // Generate list of outcomes
         List<List<Outcome>> outcomeSets = new ArrayList<>();
         for (String varName : variableNames) {
@@ -348,7 +354,7 @@ public class Database {
         // Generate permutation
         List<List<Outcome>> result = new ArrayList<>();         
         List<Outcome> current = new ArrayList<>();        
-        permutate(outcomeSets, result, 0, current);        
+        permutate(outcomeSets, result, 0, current); 
         return result;
     }
 
@@ -419,14 +425,19 @@ public class Database {
     public FreqTable genFreqTable(String rowText, String colText) {
         List<List<Outcome>> rows = getPermutation(rowText);
         List<List<Outcome>> cols = getPermutation(colText);
-        int[][] freqTable = new int[rows.size()][cols.size()];
+        int rowSize = rows.size()>0 ? rows.size() : 1;
+        int colSize = cols.size()>0 ? cols.size() : 1;
+        int[][] freqTable = new int[rowSize][colSize];
         
-        for(int i=0;i<rows.size();i++) {
-            for(int j=0;j<cols.size();j++) {
+        for(int i=0;i<rowSize;i++) {
+            for(int j=0;j<colSize;j++) {
                 List<Outcome> joint = new ArrayList<>();
-                joint.addAll(rows.get(i));
-                joint.addAll(cols.get(j));
+                if(rowSize<=rows.size()) joint.addAll(rows.get(i));
+                if(rowSize<=cols.size()) joint.addAll(cols.get(j));
                 freqTable[i][j] = countEvents(joint);
+                String joint_string = "";
+                for(Outcome js : joint) joint_string += js.getName()+"="+js.getValue()+" ";
+                System.out.println("joint ("+countEvents(joint)+"): "+joint_string);
             }
         }
         return new FreqTable(rows,cols,freqTable);
