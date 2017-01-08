@@ -324,6 +324,15 @@ public class Database {
                 count++;
         return count;
     }    
+        
+    public List<String> purgeDuplicates(String[] strings) {
+        List<String> purgedStrings = new ArrayList<>();
+        for (String str: strings) {
+            if(!purgedStrings.contains(str)) 
+                purgedStrings.add(str);
+        }
+        return purgedStrings;
+    }
     
     public List<List<Outcome>> getPermutation(String variableSet) {        
         List<String> variableNames = purgeDuplicates(variableSet.split(","));      
@@ -406,42 +415,21 @@ public class Database {
             );
         }
     }    
-    
-    public List<String> purgeDuplicates(String[] strings) {
-        List<String> purgedStrings = new ArrayList<>();
-        for (String str: strings) {
-            if(!purgedStrings.contains(str)) 
-                purgedStrings.add(str);
-        }
-        return purgedStrings;
-    }
-    
-    /* Admits only 1 variable as condText */
-    public void genFreqTable(String varText, String givenText) {
-        List<List<Outcome>> variables = getPermutation(varText);
-        List<List<Outcome>> givens = getPermutation(givenText);
-        /*
-        System.out.println("Variables: "+Arrays.deepToString(variables.toArray()));
-        System.out.println("Givens: "+Arrays.deepToString(givens.toArray()));
-        System.out.println(variables.size());
-        System.out.println(givens.size());
-        */
-        int[][] freqTable = new int[variables.size()][givens.size()];
-        for(int i=0;i<variables.size();i++) {
-            for(int j=0;j<givens.size();j++) {
-                //System.out.println(variables.get(i)+givens.get(j));
+        
+    public FreqTable genFreqTable(String rowText, String colText) {
+        List<List<Outcome>> rows = getPermutation(rowText);
+        List<List<Outcome>> cols = getPermutation(colText);
+        int[][] freqTable = new int[rows.size()][cols.size()];
+        
+        for(int i=0;i<rows.size();i++) {
+            for(int j=0;j<cols.size();j++) {
                 List<Outcome> joint = new ArrayList<>();
-                joint.addAll(variables.get(i));
-                joint.addAll(givens.get(j));
+                joint.addAll(rows.get(i));
+                joint.addAll(cols.get(j));
                 freqTable[i][j] = countEvents(joint);
-                System.out.println("Variables: "+Arrays.deepToString(variables.get(i).toArray()));
-                System.out.println("Givens: "+Arrays.deepToString(givens.get(j).toArray()));
-                System.out.println("Joint: "+Arrays.deepToString(joint.toArray()));
-                System.out.println("Count: "+countEvents(joint));
-                System.out.println("--");
             }
         }
-        System.out.println(Arrays.deepToString(freqTable));
+        return new FreqTable(rows,cols,freqTable);
     }
 
     public void print() {

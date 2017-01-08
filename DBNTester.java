@@ -126,8 +126,9 @@ public class DBNTester {
         //p.addEvent("F=4,A=2");
         //p.print();
         p.printAllUniqueOutcomes();
-        p.genFreqTable("B","C,C");
-
+        FreqTable bc = p.genFreqTable("B","C,C");
+        bc.print();
+        
         System.out.println("-----");        
 
         /*
@@ -161,14 +162,16 @@ public class DBNTester {
         //System.out.println(Arrays.toString(p.getPermutationString("B,C,F").toArray()));
         //*/
   //*/      
-  /*
+  
         Database c = new Database("D:/coral_bn.csv");
         c.printVariables();
         c.printAllUniqueOutcomes();
-        c.print();
+        //c.print();
         System.out.println(c.countAllUniqueOutcomes());  
         System.out.println(c.countEvents("Crustacean=1,Sponge=0,Polychaete=1"));
-*/
+        
+        FreqTable EFPS = c.genFreqTable("Echinoderm,Fish", "Plant,Scyphozoa");
+        EFPS.print();        
     }
 
 
