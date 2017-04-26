@@ -5,6 +5,8 @@
  */
 package bayesiannetworktest;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -12,81 +14,299 @@ import java.util.List;
  * @author default
  */
 public class FreqTable {
-    private List<List<Outcome>> rows;
-    private List<List<Outcome>> cols;    
-    private int[][] freqTable;
-
-    public FreqTable(
-        List<List<Outcome>> rows,
-        List<List<Outcome>> cols, 
-        int[][] freqTable
+    private Outcome[] rows;
+    private Outcome[] cols;
+    private int[][] cells;    
+    private double[][] CPT;    
+    
+    FreqTable(
+        String nodeName, 
+        List<String> parentsName, 
+        List<Outcome> outcomes,
+        Database database
     ) {
-        this.rows = rows;
-        this.cols = cols;
-        this.freqTable = freqTable;
-    }
+        List<Outcome> uniqueRow = new ArrayList<Outcome>();
+        List<Outcome> uniqueCol = new ArrayList<Outcome>();
         
+        // Comb through list of all outcomes        
+        for(int i=0;i<outcomes.size();i++) {            
+            Outcome curr = outcomes.get(i);
+            String currName = curr.getName();
+            String currOutcome = curr.getValue();
+            
+            // If outcome involves node of interest, then add to uniqueRow if unique            
+            if(currName.equals(nodeName)) {
+                boolean found = false;
+                for(int j=0;i<uniqueRow.size();j++) {
+                    Outcome u = uniqueRow.get(j);
+                    String uName = u.getName();
+                    String uOutcome = u.getValue();                
+                    if(uName.equals(currName)&&uOutcome.equals(currOutcome)) {
+                        found = true;
+                        break;
+                    }
+                }
+                if(!found) uniqueRow.add(curr);
+            }
+            
+            // If outcome involves parent, then add to uniqueCol if unique   
+            boolean isParent = false;
+            for(int j=0;j<parentsName.size();j++) {
+                if(parentsName.get(j).equals(currName)) {
+                    isParent = true;
+                    break;                    
+                }
+            }
+            if(isParent) {
+                boolean found = false;
+                for(int j=0;i<uniqueCol.size();j++) {
+                    Outcome u = uniqueCol.get(j);
+                    String uName = u.getName();
+                    String uOutcome = u.getValue();                
+                    if(uName.equals(currName)&&uOutcome.equals(currOutcome)) {
+                        found = true;
+                        break;
+                    }
+                }
+                if(!found) uniqueCol.add(curr);       
+            }
+        }
+        
+        //System.out.println("xxxxxxxxxxxxxxx");
+        //System.out.println(nodeName);
+        //List<List<Outcome>> combinations = getPossibleCombinations(uniqueCol);
+        //System.out.println(combinations.toString());
+        //System.out.println(combinations.size());
+        //System.out.println("xxxxxxxxxxxxxxx");
+
+        
+        rows = new Outcome[uniqueRow.size()];
+        rows = uniqueRow.toArray(rows);
+        uniqueCol.add(0,new Outcome(null,null));
+        cols = new Outcome[uniqueCol.size()];
+        cols = uniqueCol.toArray(cols);
+        //Arrays.sort(rows);
+        //Arrays.sort(cols);
+        cells = new int[rows.length][cols.length];
+        for(int i=0;i<cells.length;i++) {
+            for(int j=0;j<cells[i].length;j++)
+                cells[i][j] = 0;   
+        }        
+        List<String[]> data = database.getTable();
+        String[] vars = database.getVariables();
+        
+        // Generate frequency table
+        
+        // Find the column first of the variable that corresponds to nodeName
+        int colNodeName = 0;
+        while(colNodeName<vars.length) {
+            if(vars[colNodeName].equals(nodeName)) {
+                break;
+            }                       
+            colNodeName++;
+        }
+        if(colNodeName==vars.length) {
+            System.out.println("Error");
+            return;
+        }
+        
+        // Comb through database
+        for(int i=0;i<data.size();i++) {
+            //System.out.println(i);
+            String[] dataRow = data.get(i);
+            
+            // Find the appropriate row first (Note: row refers to table's row)
+            int row = 0;
+            while(row<rows.length) {
+                Outcome currOutcome = rows[row];
+                if(
+                   currOutcome.getName().equals(nodeName) &&
+                   currOutcome.getValue().equals(dataRow[colNodeName])
+                ) break;
+                else row++;
+            }
+            cells[row][0]++;
+           
+            // Now, increment cols[] whenever outcome was observed
+            //for(String var: vars)                
+            //    System.out.print(var+" ");
+            //System.out.println(i);
+            
+            // Comb through dataRow
+            for(int j=0;j<dataRow.length;j++) {
+                String nodeReal = vars[j];
+                String valReal = dataRow[j];
+                
+                // Search through list of cols
+                int col = 1;
+                while(col<cols.length) {
+                    Outcome currOutcome = cols[col];
+                    if(
+                       currOutcome.getName().equals(nodeReal) &&
+                       currOutcome.getValue().equals(valReal)
+                    ) break;
+                    else col++;
+                }
+                if(col<cols.length)
+                    cells[row][col]++;
+            }
+        }
+        
+        int tot = 0;
+        for(int i=0;i<rows.length;i++) {
+            for(int j=0;j<cols.length;j++) {
+                tot += cells[i][j];
+            }
+        }
+        
+        CPT = new double[rows.length][cols.length];
+        for(int i=0;i<rows.length;i++) {
+            for(int j=1;j<cols.length;j++) {
+                CPT[i][j] = (double)cells[i][j]/tot;  
+            }
+        }
+    }
+    
+    public void print() {
+        if(cols.length/rows.length<3) {
+            System.out.print("XXXXXXXXXXX\t");
+            for(Outcome col : cols)
+                System.out.print(col.toString()+"\t");
+            System.out.println();
+            for(int i=0;i<rows.length;i++) {
+                System.out.print(rows[i].toString()+"\t");
+                for(int j=0;j<cols.length;j++)
+                    System.out.print(cells[i][j]+"\t");
+                System.out.println();
+            }
+        } else {
+            System.out.print("XXXXXXXXXXX\t");
+            for(Outcome row : rows)
+                System.out.print(row.toString()+"\t");
+            System.out.println();
+            for(int i=0;i<cols.length;i++) {
+                System.out.print(cols[i].toString()+"\t");
+                for(int j=0;j<rows.length;j++)
+                    System.out.print(cells[j][i]+"\t");
+                System.out.println();
+            }            
+            
+            
+        }
+    }
+    
     /**
      * @return the rows
      */
-    public List<List<Outcome>> getRows() {
+    public Outcome[] getRows() {
         return rows;
     }
 
     /**
      * @return the cols
      */
-    public List<List<Outcome>> getCols() {
+    public Outcome[] getColls() {
         return cols;
     }
 
     /**
-     * @return the freqTable
+     * @return the cells
      */
-    public int[][] getFreqTable() {
-        return freqTable;
+    public int[][] getCells() {
+        return cells;
     }
- 
+
     /**
-     * print the freqTable
+     * @return the CPT
      */
-    public void print() {
-        int rowSize = rows.size()>0 ? rows.size() : 1;
-        int colSize = cols.size()>0 ? cols.size() : 1;        
-        for(int i=-1;i<rowSize;i++) {
-            for(int j=-1;j<colSize;j++) {
-                if(i<0 && j<0) {
-                    System.out.print("Table: \t");
-                }
-                else if(i<0) {
-                    //System.out.print("Col "+(j+1)+"\t");
-                    String colName = "[ ";
-                    if(j<cols.size()) {
-                        List<Outcome> col = cols.get(j);
-                        for(Outcome outcome : col)
-                            colName += outcome.getName()+"="+outcome.getValue()+" ";
-                    } else colName +="Total ";
-                    colName += "]\t";
-                    System.out.print(colName);
-                    
-                }
-                else if(j<0) {
-                    //System.out.print("Row "+(i+1)+"\t");
-                    String rowName = "[ ";
-                    if(i<rows.size()) {
-                        List<Outcome> row = rows.get(i);
-                        for(Outcome outcome : row)
-                            rowName += outcome.getName()+"="+outcome.getValue()+" ";
-                    } else rowName +="Total ";
-                    rowName += "]\t";
-                    System.out.print(rowName);
-                }
-                else {
-                    System.out.print(freqTable[i][j]+"\t");
+    public double[][] getCPT() {
+        return CPT;
+    }
+
+    public List<List<Outcome>> getPossibleCombinations(List<Outcome> parentOutcomes) {
+        List<String> nodes = new ArrayList<String>();        
+        for(int i=0;i<parentOutcomes.size();i++) {
+            boolean found = false;
+            String nodeName = parentOutcomes.get(i).getName();
+            for(int j=0;j<nodes.size();j++) {
+                if(nodes.get(j).equals(nodeName)) {
+                    found = true;
+                    break;
                 }
             }
-            System.out.println();
+            if(!found) nodes.add(nodeName);
         }
+        
+        List<List<String>> values = new ArrayList<List<String>>();
+        for(int i=0;i<nodes.size();i++) {
+            List<String> valueNode = new ArrayList<String>();
+            for(int j=0;j<parentOutcomes.size();j++) {
+                if(nodes.get(i).equals(parentOutcomes.get(j).getName()))
+                    valueNode.add(parentOutcomes.get(j).getValue());
+            }
+            values.add(valueNode);
+        }           
+        
+        //List<List<Integer>> bigList=Arrays.asList(Arrays.asList(1,2,3),Arrays.asList(3,4),Arrays.asList(5,6));
+        //System.out.println(calculate(bigList));
+        List<List<Outcome>> combinations = new ArrayList<List<Outcome>>();
+        return permutate(combinations,nodes,values, 0);
     }
-    
+
+    public List<List<Outcome>> permutate (
+        List<List<Outcome>> combinations,
+        List<String> nodes, 
+        List<List<String>> values,
+        int i
+    ) {
+        if(i<nodes.size()) {
+            List<String> currentVals = values.get(i);
+            String currentNode = nodes.get(i);
+            if(combinations.size()==0) {
+                for(int j=0;j<currentVals.size();j++) {
+                    List<Outcome> oList = new ArrayList<Outcome>();
+                    Outcome o = new Outcome(currentNode,currentVals.get(j));
+                    oList.add(o);
+                    combinations.add(oList);                
+                }
+                return permutate(combinations,nodes,values,i+1);
+            } else {
+                List<List<Outcome>> newComb = new ArrayList<List<Outcome>>();                
+                for(int j=0;j<currentVals.size();j++) {
+                    for(int k=0;k<combinations.size();k++) {
+                        //List<Outcome> oList = combinations.get(k);
+                        List<Outcome> oList = new ArrayList<Outcome>();
+                        for(int l=0;l<combinations.get(k).size();l++)
+                            oList.add(combinations.get(k).get(l));
+                        Outcome o = new Outcome(currentNode,currentVals.get(j));
+                        oList.add(o);
+                        newComb.add(oList);
+                    }
+                }
+                return permutate(newComb,nodes,values,i+1);
+            }
+        }
+        return combinations;
+    }
+    /*    
+    public static List<List<Integer>> calculate(List<List<Integer>> input) {
+        List<List<Integer>> result= new ArrayList<List<Integer>>();//
+
+        if (input.isEmpty()) {  // If input is an empty list
+            result.add(new ArrayList<Integer>());// then add empty list to the resultand return
+            return result;
+        } else {//here we have a non-empty list to process
+            List<Integer> head = input.get(0);//get the first list as a head
+            List<List<Integer>> tail= calculate(input.subList(1, input.size()));//recursion to calculate a tail list to calculate a tail list
+            for (Integer h : head) {//we merge every head element with every tail list
+                for (List<Integer> t : tail) {
+                    List<Integer> resultElement= new ArrayList<Integer>();//here is a new element of our result list
+                    resultElement.add(h);//firstly, add the head element to this tmp list
+                    resultElement.addAll(t);//add all the element from the tail list
+                    result.add(resultElement);
+                }
+            }
+        }
+        return result;
+    } */   
 }
