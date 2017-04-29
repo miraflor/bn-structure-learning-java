@@ -5,9 +5,8 @@
  */
 package bayesiannetworktest;
 
-import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -15,117 +14,145 @@ import java.util.List;
  * @author default
  */
 public class BayesianNetwork extends DAG {
-    protected DPDF p;
-    protected List<FreqTable> frequencies;
+    // Database is public so it is accessible from outside, for convenience
+    public Database data;
+    private List<FreqTable> freqTables;
 
     BayesianNetwork() {
         super();
+        data = new Database();
+        data.setName("Database for unknown BN.");
+        freqTables = new ArrayList<>();
     }
-        
+
+    BayesianNetwork(String path) {
+        super();
+        data = new Database(path);
+        freqTables = new ArrayList<>();        
+        List<Variable> vars = data.getVariables();
+        for(Variable var : vars)
+            addNode(var.getName());
+    } 
+
+    BayesianNetwork(Database data) {
+        super();
+        this.data = data;
+        freqTables = new ArrayList<>();        
+        List<Variable> vars = data.getVariables();
+        for(Variable var : vars)
+            addNode(var.getName());
+    } 
+    
+    // Problem: Useless since variables do not exist in an empty database
     BayesianNetwork(String[] variables) {
         this();
-        p = new DPDF(variables);
-        for(int i=0;i<variables.length;i++)
-            addNode(variables[i]);
-    }    
-    
-    BayesianNetwork(String path) {
-        this();
-        p = new DPDF(path);
+        data = new Database();
+        data.setName("Database for unknown BN.");
+        for(String variable : variables) {
+            data.addVariable(variable);
+            addNode(variable);
+        }
+        freqTables = new ArrayList<>();
     }    
     
     @Override
     public void addNode(String nodeName) {
-        super.addNode(nodeName);
-        p.addVariable(nodeName);                
+        if(data.isVariable(nodeName))
+            super.addNode(nodeName);
     }
     
     @Override
     public void delNode(String nodeName) {
-        p.delVariable(nodeName);
-        super.delNode(nodeName);        
+        if(data.isVariable(nodeName))
+            super.delNode(nodeName);        
+    }  
+    
+    public void refreshFreqTables() {
+        // Empty freqTable
+        freqTables.clear();
+        // First get all parent relations
+        // For each parent relations
+        //      Generate FreqTable        
+        
+        for(Node node : nodes) {
+            List<String> parents = getParentsOf(node.getName());
+            //if(parents.size()>0) {
+                String parentList = "";
+                for(String parent : parents) {
+                    parentList += parent+",";
+                }
+                freqTables.add(data.genFreqTable(node.getName(), parentList));
+            //}
+        }
+        
     }
     
-    public void addOutcome(String nodeName, String outcomeLabel) {
-        if(isNode(nodeName)) {
-            p.addOutcome(nodeName, outcomeLabel);
+    @Override
+    public void listNodes() {
+        for(Node node : nodes) {
+            List<String> outcomes = data.getUniqueOutcomesFor(node.getName());            
+            String o = "";            
+            int size = outcomes.size();
+            for(int j=0;j<size;j++) {                
+                o += outcomes.get(j);
+                if(j<size-1) o += ",";
+            }
+            System.out.println(node.getName()+" {"+o+"}");
         }
     }
     
-    public void delOutcome(String nodeName, String outcomeLabel) {
-        if(isNode(nodeName)) {
-            p.delOutcome(nodeName, outcomeLabel);
-        } 
-    }
-    
-    public boolean isOutcome(String nodeName, String outcomeLabel) {
-        return p.isOutcome(nodeName, outcomeLabel);
-    }
-    
-    public void listOutcomes(String nodeName) {
-        p.listOutcomes(nodeName);
-    }    
-    
-    public int countOutcomes(String nodeName) {
-        return p.countOutcomes(nodeName);
-    }
-    
-    public int countAllOutcomes() {
-        return p.countAllOutcomes();
-    }
-    
-    /*
-    public FreqTable genFreqTable(String nodeName) {        
-        return new FreqTable(nodeName, getParentsOf(nodeName), outcomes, database);
-    }
-    
-    public void initFreqTable() {
-        frequencies = new ArrayList<FreqTable>();
-        for(int i=0;i<nodes.size();i++) {
-            FreqTable f = genFreqTable(nodes.get(i).getNodeName());
-            frequencies.add(f);
-        }
-    }
-    */
-    
-    public void print() {
+    @Override
+    public void listEdges() {
         for(int i=0;i<edges.size();i++) {
             Edge edge = edges.get(i);
             
             // Get list of outcomes for from node of edge
             String outcomesFrom = "", outcomesTo = "";
-            int numOFrom = 0, numOTo = 0;
-            int fromLimit = countOutcomes(edge.getFromNode());
-            int toLimit = countOutcomes(edge.getToNode());
-            int allOutcomes = countAllOutcomes();
-            /*for(int j=0;j<allOutcomes;j++) {
-                Outcome outcome = outcomes.get(j);                
-                if(outcome.getName().equals(edge.getFromNode())) {
-                    outcomesFrom += outcome.getValue();
-                    if(numOFrom<fromLimit-1)
-                        outcomesFrom += ",";
-                    numOFrom++;
-                }
-                if(outcome.getName().equals(edge.getToNode())) {
-                    outcomesTo += outcome.getValue();
-                    if(numOTo<toLimit-1)
-                        outcomesTo += ",";
-                    numOTo++;
-                }                
-            }*/
+            int numOFrom = 0, numOTo = 0, size;
+            
+            List<String> outcomesFromNode = data.getUniqueOutcomesFor(edge.getFromNode());
+            List<String> outcomesToNode = data.getUniqueOutcomesFor(edge.getToNode());            
+
+            size = outcomesFromNode.size();
+            for(int j=0;j<size;j++) {                
+                outcomesFrom += outcomesFromNode.get(j);
+                if(j<size-1) outcomesFrom += ",";
+            }            
+            size = outcomesToNode.size();
+            for(int j=0;j<size;j++) {                
+                outcomesTo += outcomesToNode.get(j);
+                if(j<size-1) outcomesTo += ",";
+            }
+            
             String report = "";
             report += edge.getFromNode();
             report += " {"+outcomesFrom+"} -> ";            
             report += edge.getToNode();
             report += " {"+outcomesTo+"}";
-            System.out.println(report);            
+            System.out.println(report);
         }
     }
     
-    public void printFreqTable() {
-        for(FreqTable f : frequencies) {
+    public void printFreqTables() {
+        refreshFreqTables();
+        for(FreqTable f : freqTables) {
             System.out.println();
             f.print();
         }
+        System.out.println();
+    }
+    
+    public List<FreqTable> getFreqTables() {
+        refreshFreqTables();
+        return freqTables;
+    }
+
+    // Remove edge with least MI until graph no longer cycles
+    public String repairGraph(String adjacency) {
+        String graphDesc = adjacency;
+        while(graphWillCycle(adjacency)) {
+            
+        }
+        return graphDesc;
     }
 }

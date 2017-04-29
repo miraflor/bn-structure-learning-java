@@ -116,17 +116,42 @@ public class DirectedGraph {
     public void listEdges() {
         for(Edge edge :edges)
             System.out.println(edge.getFromNode()+"->"+edge.getToNode());
-    }
-    
-    public List<String> DFS(DirectedGraph g, String n, List<String> discovered) {
-        discovered.add(n);
-        List<String> children = getChildrenOf(n);
-        for(String child : children) {            
-            if(!discovered.contains(child)) 
-                discovered = DFS(g,child,discovered);
-            else discovered.add("&CYCLE&");
-        }
-        return discovered;
     }   
+    
+    public void buildGraphLong(String adjacency) {
+        edges.clear();
+        int numVar = nodes.size(), cSize = adjacency.length();
+        int splice = cSize/numVar, slice = 0;        
+        do {
+            CharSequence edgeList = adjacency.subSequence(slice, slice+splice);
+            for(int i=0;i<edgeList.length();i++) {
+                if(Integer.parseInt(edgeList.charAt(i)+"")==1) {
+                    String from = nodes.get(slice/splice).getName();
+                    String to = nodes.get(i).getName();                    
+                    addEdge(from,to);                    
+                }                
+            }            
+            slice += splice;            
+        } while(slice<cSize);
+    }
+
+    // Skips building i,i edges
+    public void buildGraph(String adjacency) {
+        edges.clear();
+        int numVar = nodes.size(), cSize = adjacency.length();
+        int splice = cSize/numVar, slice = 0;        
+        do {
+            CharSequence edgeList = adjacency.subSequence(slice, slice+splice);
+            for(int i=0;i<edgeList.length();i++) {
+                if(Integer.parseInt(edgeList.charAt(i)+"")==1) {
+                    String to, from = nodes.get(slice/splice).getName();
+                    if((slice/splice)>i) to = nodes.get(i).getName();
+                    else to = nodes.get(i+1).getName();
+                    addEdge(from,to);                    
+                }                
+            }            
+            slice += splice;            
+        } while(slice<cSize);
+    }
     
 }
