@@ -54,8 +54,7 @@ public class Outcome {
     @Override
     public String toString() {
         return variableName+"-"+valueName;
-    }
-    
+    }    
     
     public static Comparator<Outcome> NameComparator = new Comparator<Outcome>() {
         @Override

@@ -41,13 +41,6 @@ public class BNBayesianScorer {
         return score;
     }
 
-    public double BDeuScore(String adjacency, Database data, double ESS) {
-        BayesianNetwork b = new BayesianNetwork(data);
-        //b.buildGraph(adjacency);
-        b.buildDAG(adjacency);        
-        return BDeuScore(b,ESS);
-    }
-    
     public double BDeuScore(BayesianNetwork b, double ESS) {
         List<FreqTable> freqTables = b.getFreqTables();
         

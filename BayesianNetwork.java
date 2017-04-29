@@ -6,8 +6,9 @@
 package bayesiannetworktest;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+
 
 /**
  * Bayesian Network
@@ -147,11 +148,21 @@ public class BayesianNetwork extends DAG {
         return freqTables;
     }
 
+    public String buildProperBN(String adjacency) {
+        String repairedAdjacency = repairGraph(adjacency);
+        buildDAG(repairedAdjacency);
+        return repairedAdjacency;
+    }
+    
+    
     // Remove edge with least MI until graph no longer cycles
     public String repairGraph(String adjacency) {
         String graphDesc = adjacency;
-        while(graphWillCycle(adjacency)) {
-            
+        while(graphWillCycle(graphDesc)) {
+            char[] charArray = graphDesc.toCharArray();
+            int position = ThreadLocalRandom.current().nextInt(0, charArray.length);
+            charArray[position] = '0';
+            graphDesc = new String(charArray);            
         }
         return graphDesc;
     }

@@ -78,7 +78,7 @@ public class DAG extends DirectedGraph {
         DAG testDag = new DAG();
         for(Node n : nodes) testDag.addNode(n.getName());    
         
-        do {
+        do {            
             String from = nodes.get(start-1).getName();
             CharSequence edgeList = adjacency.subSequence(slice, slice+splice);             
             for(int i=0;i<edgeList.length();i++) {

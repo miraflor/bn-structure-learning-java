@@ -15,108 +15,89 @@ import java.util.List;
  * @author default
  */
 public class GAforBN {
-    private List<String> population;
-    private List<Double> scores;
-    private BNBayesianScorer scorer;
     private final Database data;
+    private final BNBayesianScorer scorer;
+    private final List<ChromosomeBN> population;
 
     GAforBN(Database data) {
         this.data = data;
-        population = new ArrayList<>();
-        scores = new ArrayList<>();
         scorer = new BNBayesianScorer();
+        population = new ArrayList<>();
     }
     
     public void initPopulation(int popNum) {
-        population = new ArrayList<>();
         int n = data.getVariables().size();  
-        //int cLen = n*(n-1);
         int cLen = n*(n-1)/2;
         for(int i=0;i<popNum;i++) {
-            String chromosome;
-            //BayesianNetwork b = new BayesianNetwork(data);
+            String adjacency = "";
             do {
-                chromosome = "";                
+                adjacency = "";                
                 for(int j=0;j<cLen;j++) {
                     double rand = Math.random();                    
-                    String gene;
-                    if(rand<=(1.0/3.0)) gene = "0";
-                    else if(rand>(2.0/3.0)) gene = "2";
-                    else gene = "1";
-                    //String gene = Math.random()>0.5 ? "1" : "0";
-                    chromosome += gene;
+                    String edge;
+                    if(rand<=(1.0/3.0)) edge = "0";
+                    else if(rand>(2.0/3.0)) edge = "2";
+                    else edge = "1";
+                    adjacency += edge;
                 }
-                //if(b.graphWillCycle(chromosome)) {
-                    // repair(chromosome);
-                //} 
-            } while(population.contains(chromosome));
-            population.add(chromosome);  
-        } 
+                boolean found = false;
+                for(ChromosomeBN bn : population) {
+                    if(adjacency.equals(bn.encoding)) {
+                        found = true;
+                        break;
+                    }                    
+                }
+                if(!found) break;
+                System.out.println(adjacency+" is "+found);
+            } while(true);
+            population.add(createChromosome(adjacency));
+        }
+        updateRanking();
     }
     
-    private double score(String chromosome) {
-        /*
-        double score = 0.0;
-        for(int i=0;i<chromosome.length();i++)
-            if(chromosome.charAt(i)=='1')
-                score++;
-        return score;
-        */
-        return scorer.BDeuScore(chromosome, data, 0.1);
-    }
-    
-    private void refreshScores() {
-        scores.clear();
-        for(String individual : population)
-            scores.add(score(individual));
+    private ChromosomeBN createChromosome(String chromosome) {
+        BayesianNetwork b = new BayesianNetwork(data);
+        String repairedAdjacency = b.buildProperBN(chromosome);
+        double score = scorer.BDeuScore(b,0.1);
+        ChromosomeBN bn = new ChromosomeBN(repairedAdjacency,score);
+        return bn;        
     }
     
     public double averageScore() {
         double total = 0;
-        for(Double score : scores)
-            total += score;
-        return total/scores.size();
+        for(ChromosomeBN bn : population)
+            total += bn.score;
+        return total/population.size();
     }
     
     public double stdevScore() {
         double mean = averageScore(), SSE = 0.0;
-        for(Double score : scores)
-            SSE += Math.pow(score-mean,2);
+        for(ChromosomeBN bn : population)
+            SSE += Math.pow(bn.score-mean,2);
         return Math.pow(SSE,0.5);
     }
 
     public double bestScore() {
         double max = Double.NEGATIVE_INFINITY;
-        for(Double score : scores)
-            if(score>max) max = score;
+        for(ChromosomeBN bn : population)
+            if(bn.score>max) max = bn.score;
         return max;
     }    
         
     public double worstScore() {
         double min = Double.POSITIVE_INFINITY;
-        for(Double score : scores)
-            if(score<min) min = score;
+        for(ChromosomeBN bn : population)
+            if(bn.score<min) min = bn.score;
         return min;
     }
     
-    private int[] getRanking() {
-        List<Integer> marked = new ArrayList<>();
-        int[] ranking = new int[population.size()]; 
+    private void updateRanking() {
+        Collections.sort(population, ChromosomeBN.ScoreComparator);
         int rank = 1;
-        do {
-            int maxPos = 0;
-            double max = Double.NEGATIVE_INFINITY;
-            for(int i=0;i<scores.size();i++) {
-                if( !marked.contains(i) && max<scores.get(i) ) {
-                    max = scores.get(i);
-                    maxPos = i;
-                }
-            }
-            marked.add(maxPos);
-            ranking[maxPos] = rank;
+        for(ChromosomeBN bn : population) {
+            bn.rank = rank;
             rank++;
-        } while(rank<=population.size());
-        return ranking;
+        }
     }
     
     private String[] onePointCrossOver(String parent1, String parent2) {
@@ -155,13 +136,11 @@ public class GAforBN {
 
     public double diversity() {
         double diversity = 0.0, k = 0.0;
+        double length = (double)population.get(0).encoding.length();
         for(int i=0;i<population.size();i++) {
             for(int j=i+1;j<population.size();j++) {
-                double distance = 0.0, length = (double)population.get(i).length();
-                // Set distance to be distance of population.get(i) and population.get(j)
-                double ld = editDistance(population.get(i), population.get(j));
-                distance = (length-ld)/length;
-                diversity += distance;
+                double ld = editDistance(population.get(i).encoding, population.get(j).encoding);
+                diversity += ((length-ld)/length);
                 k++;
             }
         }
@@ -199,12 +178,10 @@ public class GAforBN {
     }
 
     
-    public void runEvolution(int initPopulation, double mutationRate) {
-        initPopulation(initPopulation);
+    public void runEvolution(int popNum, double mutationRate) {
+        initPopulation(popNum);
         int iterations = 200, n;
-        int[] rank;
         
-        refreshScores();
         for(int i=0;i<iterations;i++) {   
             System.out.println("Iteration "+i+" (n="+population.size()+")");
             System.out.println("--- Average score = "+averageScore());
@@ -214,12 +191,11 @@ public class GAforBN {
             System.out.println("--- Diversity = "+diversity());
             
             // Select parents from the population.
-            n = population.size();
-            rank = getRanking();
+            n = population.size();            
             List<String> parents = new ArrayList<>();
-            for(int j=0;j<n;j++) {
-                if(Math.random()>2*rank[j]/(n*(n+1)))
-                    parents.add(population.get(j));
+            for(ChromosomeBN bn : population) {
+                if(Math.random()>2*bn.rank/(n*(n+1)))
+                parents.add(bn.encoding);
             }
             
             // Produce children from the selected parents.
@@ -232,50 +208,26 @@ public class GAforBN {
             }            
                         
             // Mutate the individuals.
-            List<String> mutants = new ArrayList<>();
-            List<Double> mutantScore = new ArrayList<>();            
+            List<ChromosomeBN> mutantChromosomes = new ArrayList<>();
             for(String child : children) {
                 String mutant = mutate(child,mutationRate);                
-                mutants.add(mutant);
-                mutantScore.add(score(mutant));
+                mutantChromosomes.add(createChromosome(mutant));
             }
             
             // Extend the population by adding the children to it.
-            population.addAll(mutants);
-            scores.addAll(mutantScore);
+            population.addAll(mutantChromosomes);
             
             // Reduce the extended population.            
-            rank = getRanking();
-            for(int j=0;j<rank.length;j++) {
-                if(rank[j]>n) {
-                    population.set(j,"MARKEDFORDELETION");
-                    scores.set(j,Double.NEGATIVE_INFINITY);
-                }
-            }
-            Iterator<String> popIt = population.iterator();
-            while (popIt.hasNext()) {
-                String individual = popIt.next();
-                if(individual.equals("MARKEDFORDELETION"))
-                    popIt.remove();
-            }
-            Iterator<Double> scoreIt = scores.iterator();
-            while (scoreIt.hasNext()) {
-                Double score = scoreIt.next();
-                if(score.equals(Double.NEGATIVE_INFINITY))
-                    scoreIt.remove();
+            updateRanking();
+            Iterator<ChromosomeBN> chromosomeIt = population.iterator();
+            while (chromosomeIt.hasNext()) {                
+                ChromosomeBN bn = chromosomeIt.next();
+                if(bn.rank>n) chromosomeIt.remove();
             }
             
         }
         
-        int best = 0;
-        rank = getRanking();
-        for(int i=0;i<rank.length;i++)
-            if(rank[i]==1) {
-                best = i;
-                break;
-            }
-        
-        String bestChromosome = population.get(best);
+        String bestChromosome = population.get(0).encoding;
         BayesianNetwork bestBN = new BayesianNetwork(data);
         bestBN.buildDAG(bestChromosome);
         bestBN.listEdges();      
@@ -286,7 +238,10 @@ public class GAforBN {
 
     }
 
-    
+    public void listPop() {
+        for(ChromosomeBN bn : population)
+            System.out.println(bn.encoding+" has score "+bn.score+" and rank "+bn.rank);
+    }
     
     
 }

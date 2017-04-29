@@ -38,7 +38,7 @@ public class DBNTester {
         g.buildDAG("2101100101");
         g.listEdges();
         System.out.println("Edges above for 2101100101");        
-        System.out.println(g.graphWillCycle("11110110000100110000"));
+        //System.out.println(g.graphWillCycle("11110110000100110000"));
         
         
         //g.addEdge("A","B");
@@ -117,6 +117,8 @@ public class DBNTester {
         //for(int i=0;i<ranking.length;i++)
         //    System.out.println(oop.get(i)+" with score "+scores.get(i)+" has rank "+ranking[i]);
 
+        //ga.initPopulation(100);
+        //ga.listPop();
         ga.runEvolution(100,0.05);
 
         //List<String> oop2 = ga.sortPopulation(oop);
