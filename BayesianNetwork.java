@@ -158,12 +158,42 @@ public class BayesianNetwork extends DAG {
     // Remove edge with least MI until graph no longer cycles
     public String repairGraph(String adjacency) {
         String graphDesc = adjacency;
+        /*
         while(graphWillCycle(graphDesc)) {
             char[] charArray = graphDesc.toCharArray();
             int position = ThreadLocalRandom.current().nextInt(0, charArray.length);
             charArray[position] = '0';
             graphDesc = new String(charArray);            
         }
+        */
+        while(graphWillCycle(graphDesc)) {
+            char[] charArray = graphDesc.toCharArray();
+            int 
+                cSize = graphDesc.length(), splice = nodes.size()-1, 
+                slice = 0, start = 1, position = 0;
+            
+            do {
+                String x = nodes.get(start-1).getName();
+                CharSequence edgeList = adjacency.subSequence(slice, slice+splice);             
+                for(int i=0;i<edgeList.length();i++) {
+                    int edge = Integer.parseInt(edgeList.charAt(i)+"");
+                    if(edge>=1) {                    
+                        String y = nodes.get(start+i).getName();
+                        // Then compute for MI(x,y)                        
+                    }                
+                }
+                start++;
+                slice += splice;
+                splice--;            
+            } while(slice<cSize);           
+            
+            // Get least MI
+            // Set position = position of x,y with least MI
+            
+            charArray[position] = '0';
+            graphDesc = new String(charArray);            
+        }
+        
         return graphDesc;
     }
 }
