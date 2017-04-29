@@ -73,23 +73,31 @@ public class DAG extends DirectedGraph {
     
     
     public boolean graphWillCycle(String adjacency) {
-        int numVar = nodes.size(), cSize = adjacency.length();
-        int splice = cSize/numVar, slice = 0;
-        
+        int cSize = adjacency.length();
+        int splice = nodes.size()-1, slice = 0, start = 1;        
         DAG testDag = new DAG();
-        for(Node n : nodes) testDag.addNode(n.getName());        
+        for(Node n : nodes) testDag.addNode(n.getName());    
+        
         do {
-            CharSequence edgeList = adjacency.subSequence(slice, slice+splice);
+            String from = nodes.get(start-1).getName();
+            CharSequence edgeList = adjacency.subSequence(slice, slice+splice);             
             for(int i=0;i<edgeList.length();i++) {
-                if(Integer.parseInt(edgeList.charAt(i)+"")==1) {
-                    String to, from = nodes.get(slice/splice).getName();
-                    if((slice/splice)>i) to = nodes.get(i).getName();
-                    else to = nodes.get(i+1).getName();
-                    if(testDag.willCycle(from,to)) return true;
-                    else testDag.addEdge(from,to);
+                int edge = Integer.parseInt(edgeList.charAt(i)+"");
+                if(edge>=1) {                    
+                    String to = nodes.get(start+i).getName();
+                    if(edge==1) {
+                        if(testDag.willCycle(from,to)) return true;
+                        else testDag.addEdge(from,to);
+                    }
+                    else if(edge==2)  {
+                        if(testDag.willCycle(to,from)) return true;
+                        else testDag.addEdge(to,from);
+                    }
                 }                
-            }            
-            slice += splice;            
+            }
+            start++;
+            slice += splice;
+            splice--;            
         } while(slice<cSize);
         
         return false;
@@ -97,7 +105,7 @@ public class DAG extends DirectedGraph {
 
     public void buildDAG(String adjacency) {
         edges.clear();
-        int numVar = nodes.size(), cSize = adjacency.length();
+        int cSize = adjacency.length();
         int splice = nodes.size()-1, slice = 0, start = 1;
         do {
             String from = nodes.get(start-1).getName();
