@@ -232,9 +232,6 @@ public class GAforBN {
         bestBN.buildDAG(bestChromosome);
         bestBN.listEdges();      
         System.out.println(bestBN.graphWillCycle(bestChromosome));
-        
-        //for(int i=0;i<population.size();i++) 
-        //    System.out.println(population.get(i)+" with score "+scores.get(i));
 
     }
 

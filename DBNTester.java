@@ -107,6 +107,12 @@ public class DBNTester {
         //b.print();
     */
     
+    
+        BayesianNetwork b = new BayesianNetwork("D:/coral_bn_small.csv");
+        b.listNodes();
+        //System.out.println(b.graphWillCycle("211002000010011"));
+        System.out.println(b.repairGraph("211002000010011"));
+        System.out.println();
         
         Database c = new Database("D:/coral_bn.csv");
         GAforBN ga = new GAforBN(c);
@@ -119,7 +125,7 @@ public class DBNTester {
 
         //ga.initPopulation(100);
         //ga.listPop();
-        ga.runEvolution(100,0.05);
+        //ga.runEvolution(100,0.05);
 
         //List<String> oop2 = ga.sortPopulation(oop);
         //for(String o : oop2)

@@ -155,7 +155,7 @@ public class BayesianNetwork extends DAG {
     }
     
     
-    // Remove edge with least MI until graph no longer cycles
+    // Remove edge with least MutualInformation until graph no longer cycles
     public String repairGraph(String adjacency) {
         String graphDesc = adjacency;
         /*
@@ -166,34 +166,78 @@ public class BayesianNetwork extends DAG {
             graphDesc = new String(charArray);            
         }
         */
-        while(graphWillCycle(graphDesc)) {
+        System.out.println("\n"+graphDesc);
+        while(graphWillCycle(graphDesc)) {            
+            int n = nodes.size(), slice = 0, start = 1, position = 0, 
+                cSize = graphDesc.length(), splice = n-1, j = 0;
+            double[] MI = new double[n*(n-1)/2]; // will be gone
+            List<String> x = new ArrayList<>(); // will be gone
+            List<String> y = new ArrayList<>(); // will be gone
             char[] charArray = graphDesc.toCharArray();
-            int 
-                cSize = graphDesc.length(), splice = nodes.size()-1, 
-                slice = 0, start = 1, position = 0;
+            double lowestMI = Double.POSITIVE_INFINITY;
             
-            do {
-                String x = nodes.get(start-1).getName();
-                CharSequence edgeList = adjacency.subSequence(slice, slice+splice);             
+            do {                
+                CharSequence edgeList = graphDesc.subSequence(slice, slice+splice);             
                 for(int i=0;i<edgeList.length();i++) {
                     int edge = Integer.parseInt(edgeList.charAt(i)+"");
-                    if(edge>=1) {                    
-                        String y = nodes.get(start+i).getName();
-                        // Then compute for MI(x,y)                        
-                    }                
+                    String x_ = nodes.get(start-1).getName();
+                    String y_ = nodes.get(start+i).getName();                    
+                    x.add(x_); // will be gone
+                    y.add(y_); // will be gone
+                    
+                    // Get least MutualInformation
+                    // Set position = position of x,y with least MutualInformation
+                    double MI_ = Double.POSITIVE_INFINITY;
+                    if(edge!=0) MI_ = MutualInformation(x_,y_);
+                    if(lowestMI>MI_) {
+                        lowestMI = MI_;
+                        position = j;
+                    }
+                    MI[j] = MI_; // will be gone     
+                    j++;
                 }
                 start++;
                 slice += splice;
                 splice--;            
             } while(slice<cSize);           
             
-            // Get least MI
-            // Set position = position of x,y with least MI
-            
-            charArray[position] = '0';
-            graphDesc = new String(charArray);            
+            //if(charArray[position]!='0') {
+                System.out.println();
+                for(int k=0;k<MI.length;k++)
+                   System.out.println("x["+k+"]="+x.get(k)+", y["+k+"]="+y.get(k)+", MI["+k+"]="+MI[k]);
+                System.out.println("Position with lowest MI is "+position+" with MI="+lowestMI);
+                System.out.println("Chosen position between 0 and "+charArray.length+": "+position);
+                System.out.println("Original character is "+charArray[position]);
+                charArray[position] = '0';
+                graphDesc = new String(charArray); 
+                System.out.println("Attempt: "+graphDesc);
+            //}
         }
         
         return graphDesc;
+    }
+    
+    public double MutualInformation(String x, String y) {
+        double mutualInf = 0.0;
+        double n = (double)data.countEvents();
+        //System.out.println();
+        //System.out.println("Permutation for "+x+", and "+y+":");
+        List<List<String>> perm = data.getPermutationString(x+","+y);
+        for(List<String> p : perm) {
+            double p_x = data.countEvents(p.get(0))/n;
+            double p_y = data.countEvents(p.get(1))/n;
+            double p_xy = data.countEvents(p.get(0)+","+p.get(1))/n;
+            double MI_xy = p_xy*Math.log(p_xy/(p_x*p_y));
+            mutualInf += MI_xy;
+            /*
+            System.out.print(p.get(0)+" has probability "+p_x+", ");
+            System.out.print(p.get(1)+" has probability "+p_y+", ");
+            System.out.print(p.get(0)+" and "+p.get(1)+" has probability "+p_xy);
+            System.out.print("\n");
+            */
+            //System.out.println(p.get(0)+" and "+p.get(1)+" has MI="+MI_xy);
+        }
+        
+        return mutualInf;
     }
 }

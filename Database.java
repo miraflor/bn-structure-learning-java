@@ -345,6 +345,10 @@ public class Database {
         Collections.sort(event, Outcome.NameComparator);
     }
     
+    public int countEvents() {
+        return events.size();
+    }
+    
     public int countEvents(String event) {
         return countEvents(stringToOutcomeSet(event));
     }
